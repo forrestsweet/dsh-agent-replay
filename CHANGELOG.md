@@ -4,6 +4,26 @@ All notable changes to this project will be documented here. The format follows 
 
 ## [Unreleased]
 
+## [0.3.0] - 2027-01-01
+
+### Changed
+
+- Updated the client plugin to DeepSeek Harness `0.4.0-rc.2` and Cordis `~4.3.0`.
+- Removed the retired `data-conversation-composer-overlay` attribute.
+- Adopted the 0.4 full-bleed view layout with a live composer-height end margin and isolated stacking context.
+- Aligned the package and CI Node.js requirement with Harness 0.4 (`^24.22.3 || >=26.13.1`).
+
+### Verified
+
+- `pnpm check` (TypeScript, build, and privacy tests)
+- `npm pack --dry-run --ignore-scripts`
+- Manifest, pack, plugin-profile, and `--dump-config` validation
+- Headless-Chrome boot of the Harness 0.4 web profile with the plugin style injected and no runtime errors
+
+### Notes
+
+- Release maintenance, migration, and verification were assisted by Codex (OpenAI).
+
 ## [0.2.0] - 2027-01-01
 
 ### Changed
@@ -32,6 +52,7 @@ All notable changes to this project will be documented here. The format follows 
 - Privacy unit tests, community health files, issue forms, pull request template, and CI.
 - Real, privacy-safe Harness screenshots and a concise project overview graphic.
 
-[Unreleased]: https://github.com/forrestsweet/dsh-agent-replay/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/forrestsweet/dsh-agent-replay/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/forrestsweet/dsh-agent-replay/releases/tag/v0.3.0
 [0.2.0]: https://github.com/forrestsweet/dsh-agent-replay/releases/tag/v0.2.0
 [0.1.0]: https://github.com/forrestsweet/dsh-agent-replay/releases/tag/v0.1.0

@@ -415,7 +415,7 @@ function ReplayView({ useSession, useTrajectory, loadOlder }: ReplayViewProps): 
     </div>
   }
 
-  return <div className="ar-root" data-conversation-composer-overlay="">
+  return <div className="ar-root">
     <header className="ar-toolbar">
       <div className="ar-toolbar-actions">
         <button className="ar-toolbar-button" onClick={playing ? () => setPlaying(false) : replayFromStart}>{playing ? <PauseIcon /> : <PlayIcon />}{playing ? t.pause : t.startReplay}</button>

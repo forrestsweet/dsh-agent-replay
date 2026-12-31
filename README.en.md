@@ -53,7 +53,7 @@ Harness already ships **Trajectory**, an excellent developer diagnostics surface
 
 ### From source
 
-Requirements: Node.js `22.19+` (or `24+`), pnpm, and a working [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) installation.
+Requirements: Node.js `^24.22.3` or `>=26.13.1`, pnpm, and DeepSeek Harness `0.4.0-rc.2`.
 
 ```bash
 git clone https://github.com/forrestsweet/dsh-agent-replay.git
@@ -114,7 +114,7 @@ The UI deliberately follows `ui-trajectory` and `ui-primitives` from DeepSeek Ha
 
 ## Compatibility
 
-The current release targets DeepSeek Harness `0.3.0-rc.2` and is tested against client, session-controller, and Trajectory packages from the same release. Harness is pre-1.0, so client slot or snapshot contracts may change. Open a compatibility issue with both versions when reporting a regression.
+The current release targets DeepSeek Harness `0.4.0-rc.2` and is tested against client, session-controller, and Trajectory packages from the same release. It follows the 0.4 view-root layout contract and no longer relies on the removed composer overlay mark. Harness is pre-1.0, so client slot or snapshot contracts may change. Open a compatibility issue with both versions when reporting a regression.
 
 Issues and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), and see [CHANGELOG.md](CHANGELOG.md) for release history.
 
