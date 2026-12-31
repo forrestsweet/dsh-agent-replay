@@ -4,6 +4,16 @@ All notable changes to this project will be documented here. The format follows 
 
 ## [Unreleased]
 
+### Added
+
+- Public, install-free synthetic demo hosted by GitHub Pages, generated from the shipping HTML renderer.
+- Reusable `shareHtml` and `shareHtmlWithNotice` exports for standalone replay pages with an explicit disclosure banner.
+- Automated checks for HTML escaping, notice rendering, synthetic labeling, and demo redaction boundaries.
+
+### Notes
+
+- Demo content, test coverage, and maintenance were assisted by Codex (OpenAI).
+
 ## [0.3.0] - 2027-01-01
 
 ### Changed

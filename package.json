@@ -41,9 +41,10 @@
   },
   "scripts": {
     "build": "tsdown",
+    "demo:build": "pnpm build && node scripts/build-demo.mjs",
     "prepare": "pnpm build",
     "typecheck": "tsc -p tsconfig.client.json --noEmit",
-    "test": "pnpm build && node --test tests/*.test.mjs",
+    "test": "pnpm build && node scripts/build-demo.mjs && node --test tests/*.test.mjs",
     "check": "pnpm typecheck && pnpm test"
   },
   "keywords": [
@@ -63,7 +64,7 @@
     "type": "git",
     "url": "git+https://github.com/forrestsweet/dsh-agent-replay.git"
   },
-  "homepage": "https://github.com/forrestsweet/dsh-agent-replay#readme",
+  "homepage": "https://forrestsweet.github.io/dsh-agent-replay/",
   "bugs": {
     "url": "https://github.com/forrestsweet/dsh-agent-replay/issues"
   },

@@ -11,11 +11,16 @@
   <a href="https://github.com/forrestsweet/dsh-agent-replay/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/forrestsweet/dsh-agent-replay?style=flat-square&logo=github" /></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-2f7d4a?style=flat-square" /></a>
   <a href="https://github.com/topics/dsh-plugin"><img alt="DeepSeek Harness plugin" src="https://img.shields.io/badge/DeepSeek_Harness-plugin-4176e6?style=flat-square" /></a>
+  <a href="https://forrestsweet.github.io/dsh-agent-replay/"><img alt="合成数据在线演示" src="https://img.shields.io/badge/demo-synthetic-6956e5?style=flat-square" /></a>
 </p>
 
 **回放 Agent 真正做过的事情，再导出一个更适合分享的版本。** Agent Replay 为 DeepSeek Harness 增加原生的 **回放** 标签页，把真实会话中的消息、模型回复、工具调用、命令、错误和耗时转换为可搜索时间线，并可导出为独立 HTML 回放。
 
 ## 10 秒看懂
+
+[**打开可交互的合成数据演示 →**](https://forrestsweet.github.io/dsh-agent-replay/)
+
+公开演示无需安装，也不会发起 API 请求。页面明确标注为合成数据，只包含虚构事件；它由插件随附的同一份独立 HTML 渲染器生成，并在 Codex（OpenAI）协助下整理完成。
 
 | 回放真实会话 | 生成适合分享的脱敏版本 |
 | --- | --- |
@@ -100,6 +105,7 @@ pnpm install
 pnpm typecheck
 pnpm test
 pnpm build
+pnpm demo:build
 npm pack --dry-run --ignore-scripts
 ```
 
@@ -108,6 +114,8 @@ npm pack --dry-run --ignore-scripts
 - `src/index.ts`：Harness 宿主端 bundle 入口。
 - `src/client/index.tsx`：注册回放视图并渲染会话数据。
 - `src/privacy.ts`：经过独立测试的公开事件选择与脱敏逻辑。
+- `src/share.ts`：供插件导出与公开演示共用的独立 HTML 渲染器。
+- `scripts/build-demo.mjs`：生成明确标注为合成数据的演示并写入 `site/`。
 - `cordis.patch.yml`：将插件组合进 Harness profile。
 
 UI 明确跟随 DeepSeek Harness 的 `ui-trajectory` 与 `ui-primitives`。贡献代码应优先复用 Harness 官方组件和 `--dsw-*` 语义 Token，不另造一套视觉系统。

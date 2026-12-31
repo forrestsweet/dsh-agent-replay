@@ -11,11 +11,16 @@ English | [简体中文](README.md)
   <a href="https://github.com/forrestsweet/dsh-agent-replay/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/forrestsweet/dsh-agent-replay?style=flat-square&logo=github" /></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-2f7d4a?style=flat-square" /></a>
   <a href="https://github.com/topics/dsh-plugin"><img alt="DeepSeek Harness plugin" src="https://img.shields.io/badge/DeepSeek_Harness-plugin-4176e6?style=flat-square" /></a>
+  <a href="https://forrestsweet.github.io/dsh-agent-replay/"><img alt="Synthetic live demo" src="https://img.shields.io/badge/demo-synthetic-6956e5?style=flat-square" /></a>
 </p>
 
 **Replay what an agent actually did, then export a safer version to share.** Agent Replay adds a native **Replay** tab to DeepSeek Harness. It turns real session messages, model responses, tool calls, commands, errors, and timing into a searchable timeline and a standalone HTML replay.
 
 ## See it in 10 seconds
+
+[**Open the interactive, synthetic demo**](https://forrestsweet.github.io/dsh-agent-replay/)
+
+The public demo needs no installation and makes no API requests. It is clearly labeled as synthetic, uses only fictional events, and was assembled with Codex (OpenAI) assistance from the same standalone HTML renderer that ships with the plugin.
 
 | Replay the real session | Prepare a share-safe export |
 | --- | --- |
@@ -100,6 +105,7 @@ pnpm install
 pnpm typecheck
 pnpm test
 pnpm build
+pnpm demo:build
 npm pack --dry-run --ignore-scripts
 ```
 
@@ -108,6 +114,8 @@ The plugin has two entry points:
 - `src/index.ts` is the Harness host bundle entry.
 - `src/client/index.tsx` registers the Replay view and renders session data.
 - `src/privacy.ts` owns independently tested public-event selection and redaction.
+- `src/share.ts` renders standalone HTML for both plugin exports and the public demo.
+- `scripts/build-demo.mjs` builds the clearly labeled synthetic demo into `site/`.
 - `cordis.patch.yml` composes the plugin into a Harness profile.
 
 The UI deliberately follows `ui-trajectory` and `ui-primitives` from DeepSeek Harness. Contributions should reuse Harness primitives and `--dsw-*` semantic tokens rather than introduce a separate visual system.
