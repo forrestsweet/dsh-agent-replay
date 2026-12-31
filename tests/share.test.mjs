@@ -16,6 +16,7 @@ test('escapes HTML labels and keeps event payloads inside the data script', () =
   assert.equal(escapeHtml(`<a href="x">'&`), '&lt;a href=&quot;x&quot;&gt;&#039;&amp;')
   const html = shareHtml(`Demo <& "quoted"`, events)
   assert.match(html, /<title>Demo &lt;&amp; &quot;quoted&quot;<\/title>/)
+  assert.match(html, /<link rel="icon" href="data:image\/svg\+xml,/)
   assert.doesNotMatch(html, /<\/script><script>alert/)
   assert.match(html, /<\\\/script>/)
 })
