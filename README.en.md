@@ -114,7 +114,7 @@ The UI deliberately follows `ui-trajectory` and `ui-primitives` from DeepSeek Ha
 
 ## Compatibility
 
-The current release targets DeepSeek Harness `0.1.0-rc.5+` and is tested against `0.1.0-rc.6` development packages. Harness is pre-1.0, so client slot or snapshot contracts may change. Open a compatibility issue with both versions when reporting a regression.
+The current release targets DeepSeek Harness `0.3.0-rc.2` and is tested against client, session-controller, and Trajectory packages from the same release. Harness is pre-1.0, so client slot or snapshot contracts may change. Open a compatibility issue with both versions when reporting a regression.
 
 Issues and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), and see [CHANGELOG.md](CHANGELOG.md) for release history.
 

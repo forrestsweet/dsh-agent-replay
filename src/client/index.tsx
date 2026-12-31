@@ -1,15 +1,21 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type {
-  AssistantBlock, ConversationNode, ConversationSnapshot, RunningToolCall, SessionId,
-} from '@deepseek-ai/dsh-client-runtime/client'
-import type { InjectFace, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+  AssistantBlock, ConvViewProps, ConversationNode, RunningToolCall, ToolArgs,
+} from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type { InjectFace } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { TrajectorySnapshot } from '@deepseek-ai/dsh-client-ui-trajectory/client'
+import type {} from '@deepseek-ai/dsh-api-session-controller/client'
+import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
+import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import {
   Button, Input, StateDot,
-  IconCheckOutline16, IconCodeOutline16, IconCopyOutline16, IconCordisPluginOutline14,
-  IconDataOutline16, IconDownloadOutline16, IconPauseOutline16, IconPlayOutline16,
-  IconRefreshOutline16, IconSearchOutline16, IconSettingsOutline16, IconShareOutline16,
-  IconSparkle16, IconUserOutline16, IconWarningOutline16,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+  IconClockOutlineRegular, IconCodeOutlineRegular, IconCopyOutlineRegular,
+  IconCordisPluginOutlineRegular, IconDownloadOutlineRegular, IconPauseOutlineRegular,
+  IconPlayOutlineRegular, IconRefreshOutlineRegular, IconSearchOutlineRegular,
+  IconSettingsOutlineRegular, IconShareOutlineRegular, IconShieldOutlineRegular,
+  IconSparkleRegular, IconUserOutlineRegular, IconWarningOutlineRegular,
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { useEffect, useMemo, useState } from 'react'
 import type { ReactElement } from 'react'
 import { sanitizeReplayEvents } from '../privacy.ts'
@@ -37,18 +43,7 @@ interface ReplayInjected {
   loadOlder: () => Promise<void>
 }
 
-interface ReplayViewOwnerProps {
-  inspect?: { callId: string } | null
-  onInspectDone?: () => void
-}
-
-declare module '@deepseek-ai/dsh-client-ui-slots' {
-  interface SlotMap {
-    'conversation.view': { kind: 'list'; scope: 'session'; owner: ReplayViewOwnerProps }
-  }
-}
-
-type ReplayViewProps = PropsRuntime<'conversation.view'> & InjectFace<ReplayInjected>
+type ReplayViewProps = ConvViewProps & InjectFace<ReplayInjected>
 
 const COPY = {
   en: {
@@ -92,24 +87,24 @@ function language(): keyof typeof COPY {
   return lang.toLowerCase().startsWith('zh') ? 'zh' : 'en'
 }
 
-const PlayIcon = IconPlayOutline16
-const PauseIcon = IconPauseOutline16
-const RestartIcon = IconRefreshOutline16
-const SearchIcon = IconSearchOutline16
-const CopyIcon = IconCopyOutline16
-const ShareIcon = IconShareOutline16
-const DownloadIcon = IconDownloadOutline16
-const ShieldIcon = IconCheckOutline16
-const ClockIcon = IconDataOutline16
+const PlayIcon = IconPlayOutlineRegular
+const PauseIcon = IconPauseOutlineRegular
+const RestartIcon = IconRefreshOutlineRegular
+const SearchIcon = IconSearchOutlineRegular
+const CopyIcon = IconCopyOutlineRegular
+const ShareIcon = IconShareOutlineRegular
+const DownloadIcon = IconDownloadOutlineRegular
+const ShieldIcon = IconShieldOutlineRegular
+const ClockIcon = IconClockOutlineRegular
 
 function EventIcon({ kind }: { kind: ReplayKind }): ReactElement {
   const props = { className: 'ar-icon-svg' }
-  if (kind === 'user') return <IconUserOutline16 {...props} />
-  if (kind === 'assistant') return <IconSparkle16 {...props} />
-  if (kind === 'tool') return <IconCordisPluginOutline14 {...props} />
-  if (kind === 'command') return <IconCodeOutline16 {...props} />
-  if (kind === 'error') return <IconWarningOutline16 {...props} />
-  return <IconSettingsOutline16 {...props} />
+  if (kind === 'user') return <IconUserOutlineRegular {...props} />
+  if (kind === 'assistant') return <IconSparkleRegular {...props} />
+  if (kind === 'tool') return <IconCordisPluginOutlineRegular {...props} />
+  if (kind === 'command') return <IconCodeOutlineRegular {...props} />
+  if (kind === 'error') return <IconWarningOutlineRegular {...props} />
+  return <IconSettingsOutlineRegular {...props} />
 }
 
 function toPretty(value: string): string {
@@ -120,6 +115,20 @@ function stringifyUnknown(value: unknown): string {
   if (typeof value === 'string') return value
   if (value === undefined || value === null) return ''
   try { return JSON.stringify(value, null, 2) } catch { return String(value) }
+}
+
+function toolArgsText(args: ToolArgs): string {
+  const record: Record<string, unknown> = {}
+  for (const key of args.keys()) {
+    const text = args.text(key)
+    if (text !== undefined) {
+      record[key] = text
+      continue
+    }
+    const value = args.value(key)
+    if (value !== undefined) record[key] = value
+  }
+  return Object.keys(record).length === 0 ? '' : JSON.stringify(record, null, 2)
 }
 
 function contentText(content: readonly unknown[]): string {
@@ -172,11 +181,11 @@ function nodeEvent(node: ConversationNode): ReplayEvent {
     case 'assistant': {
       const body = assistantText(node.blocks)
       const publicBody = node.blocks
-        .filter(block => block.kind === 'text')
-        .map(block => block.kind === 'text' ? block.text : '')
+        .filter((block: AssistantBlock) => block.kind === 'text')
+        .map((block: AssistantBlock) => block.kind === 'text' ? block.text : '')
         .filter(Boolean)
         .join('\n\n')
-      const model = node.provenance?.model
+      const model = node.providerMetadata?.model ?? node.requestConfig?.model
       const timing = node.timing
       const durationMs = timing?.stepStartTime === null || timing?.stepStartTime === undefined
         ? undefined : Math.max(0, timing.completedTime - timing.stepStartTime)
@@ -187,9 +196,9 @@ function nodeEvent(node: ConversationNode): ReplayEvent {
       }
     }
     case 'tool-result': {
-      const name = node.call?.name ?? node.callId
+      const name = node.name || node.callId
       const result = contentText(node.content)
-      const args = node.call?.argsRaw ? toPretty(node.call.argsRaw) : ''
+      const args = node.call === null ? toolArgsText(node.args) : toPretty(node.call.argsRaw)
       const body = [args && `Arguments\n${args}`, result && `Result\n${result}`].filter(Boolean).join('\n\n')
       return {
         ...base, kind: node.isError ? 'error' : 'tool', title: name,
@@ -208,19 +217,27 @@ function nodeEvent(node: ConversationNode): ReplayEvent {
       return { ...base, kind: 'system', title: 'Model retry', summary: node.retryState, body: stringifyUnknown(node), meta }
     case 'turn-max-tokens':
       return { ...base, kind: 'system', title: 'Token limit reached', summary: 'The turn ended at its output token limit.', body: '', meta }
-    case 'compaction':
-      return { ...base, kind: 'system', title: 'Context compacted', summary: node.shadowedItemCount === null ? 'Conversation context compacted' : `${node.shadowedItemCount} items compacted`, body: node.summary ?? '', meta }
+    case 'compaction': {
+      const compactedItems = node.shadowedItemCount === null ? null : `${node.shadowedItemCount} items replaced`
+      const compactedTokens = node.shadowedTokenCount === null ? null : `${node.shadowedTokenCount} estimated tokens replaced`
+      const body = [compactedItems, compactedTokens].filter(Boolean).join('\n')
+      return {
+        ...base, kind: 'system', title: 'Context compacted',
+        summary: node.shadowedItemCount === null ? 'Conversation context compacted' : `${node.shadowedItemCount} items compacted`,
+        body, meta,
+      }
+    }
     case 'context': {
       const body = contentText(node.content)
-      return { ...base, kind: 'system', title: node.provenance.label ?? 'Context', summary: oneLine(body, 'Context injected'), body, meta }
+      return { ...base, kind: 'system', title: node.producer.label ?? 'Context', summary: oneLine(body, 'Context injected'), body, meta }
     }
     default:
-      return { ...base, kind: 'system', title: node.kind, summary: oneLine(stringifyUnknown(node), node.kind), body: stringifyUnknown(node), meta }
+      return { ...base, kind: 'system', title: node.type, summary: oneLine(stringifyUnknown(node), node.type), body: stringifyUnknown(node), meta }
   }
 }
 
 function runningToolEvent(call: RunningToolCall, index: number): ReplayEvent {
-  const body = toPretty(call.argsRaw)
+  const body = call.phase === 'start' ? toPretty(call.argsRaw) : toolArgsText(call.args)
   return {
     id: `running-${call.callId}`, seq: Number.MAX_SAFE_INTEGER - 1000 + index, time: call.time,
     kind: 'tool', sourceKind: 'tool-call', title: call.name, summary: oneLine(body, 'Tool is running'), body,
@@ -228,7 +245,7 @@ function runningToolEvent(call: RunningToolCall, index: number): ReplayEvent {
   }
 }
 
-function partialEvent(snapshot: ConversationSnapshot): ReplayEvent | null {
+function partialEvent(snapshot: TrajectorySnapshot): ReplayEvent | null {
   if (snapshot.partial === null) return null
   const body = assistantText(snapshot.partial.blocks)
   return {
@@ -239,8 +256,8 @@ function partialEvent(snapshot: ConversationSnapshot): ReplayEvent | null {
   }
 }
 
-function buildEvents(snapshot: ConversationSnapshot): ReplayEvent[] {
-  const settled = snapshot.nodes.map(nodeEvent)
+function buildEvents(snapshot: TrajectorySnapshot): ReplayEvent[] {
+  const settled = snapshot.eventNodes.map(nodeEvent)
   const running = snapshot.runningCalls.map(runningToolEvent)
   const partial = partialEvent(snapshot)
   return [...settled, ...running, ...(partial === null ? [] : [partial])]
@@ -284,8 +301,9 @@ function shareHtml(title: string, events: readonly ReplayEvent[]): string {
 </style></head><body><main class="root"><div class="toolbar"><strong>${safeTitle}</strong><button id="play">▶ Replay</button><span class="count" id="count"></span></div><div class="overview"><div class="lanes"><span>Input</span><span>Model</span><span>Tools</span></div><div class="timeline"><div class="lane" id="inputLane"></div><div class="lane" id="modelLane"></div><div class="lane" id="toolLane"></div></div></div><div class="split"><div class="tablePane"><table><thead><tr><th>Event</th><th>Content</th><th>Time</th></tr></thead><tbody id="rows"></tbody></table></div><section class="details"><header class="detailsHeader"><span id="kind"></span><h2 id="title"></h2><p id="summary"></p></header><div class="facts"><div class="fact"><span>Sequence</span><strong id="sequence"></strong></div><div class="fact"><span>Time</span><strong id="time"></strong></div><div class="fact"><span>Duration</span><strong id="duration"></strong></div></div><div class="payloadHead">Recorded content</div><pre id="body"></pre></section></div></main><script>const events=${data};const rows=document.querySelector('#rows');const inputLane=document.querySelector('#inputLane');const modelLane=document.querySelector('#modelLane');const toolLane=document.querySelector('#toolLane');let active=0,timer=null;document.querySelector('#count').textContent=events.length+' events';const fmt=t=>t?new Date(t).toLocaleTimeString(): '—';const dur=n=>n==null?'—':n<1000?Math.round(n)+' ms':(n/1000).toFixed(1)+' s';function select(i){active=i;document.querySelectorAll('tbody tr').forEach((el,n)=>el.classList.toggle('active',n===i));const e=events[i];document.querySelector('#kind').textContent=e.kind.toUpperCase();document.querySelector('#title').textContent=e.title;document.querySelector('#summary').textContent=e.summary;document.querySelector('#sequence').textContent='#'+(i+1);document.querySelector('#time').textContent=fmt(e.time);document.querySelector('#duration').textContent=dur(e.durationMs);document.querySelector('#body').textContent=e.body||e.summary;document.querySelectorAll('.block').forEach((el,n)=>el.style.opacity=n<=i?'.9':'.22')}events.forEach((e,i)=>{const tr=document.createElement('tr');const a=document.createElement('td');const tag=document.createElement('span');tag.className='kind';tag.dataset.kind=e.kind;tag.textContent=e.kind.toUpperCase();a.appendChild(tag);const b=document.createElement('td');b.textContent=e.title+' · '+e.summary;const c=document.createElement('td');c.className='seq';c.textContent=fmt(e.time);tr.append(a,b,c);tr.onclick=()=>{clearInterval(timer);timer=null;select(i)};rows.appendChild(tr);const block=document.createElement('i');block.className='block';block.dataset.kind=e.kind;(e.kind==='user'?inputLane:e.kind==='assistant'?modelLane:toolLane).appendChild(block)});document.querySelector('#play').onclick=()=>{clearInterval(timer);select(0);timer=setInterval(()=>{if(active>=events.length-1){clearInterval(timer);timer=null;return}select(active+1)},900)};if(events.length)select(0)</script></body></html>`
 }
 
-function ReplayView({ useSession, loadOlder }: ReplayViewProps): ReactElement {
-  const snapshot = useSession(value => value)
+function ReplayView({ useSession, useTrajectory, loadOlder }: ReplayViewProps): ReactElement {
+  const snapshot = useTrajectory(value => value)
+  const session = useSession(value => value)
   const t = COPY[language()]
   const events = useMemo(() => buildEvents(snapshot), [snapshot])
   const [filter, setFilter] = useState<Filter>('all')
@@ -295,7 +313,6 @@ function ReplayView({ useSession, loadOlder }: ReplayViewProps): ReactElement {
   const [replaying, setReplaying] = useState(false)
   const [rate, setRate] = useState(1)
   const [copied, setCopied] = useState(false)
-  const [loadingOlder, setLoadingOlder] = useState(false)
   const [publishOpen, setPublishOpen] = useState(false)
   const [shareTitle, setShareTitle] = useState(() => localStorage.getItem('agent-replay:title') ?? '')
 
@@ -377,11 +394,6 @@ function ReplayView({ useSession, loadOlder }: ReplayViewProps): ReactElement {
     } catch {}
   }
 
-  async function earlier(): Promise<void> {
-    setLoadingOlder(true)
-    try { await loadOlder() } finally { setLoadingOlder(false) }
-  }
-
   function exportReplay(): void {
     if (published.events.length === 0) return
     localStorage.setItem('agent-replay:title', shareTitle)
@@ -410,7 +422,7 @@ function ReplayView({ useSession, loadOlder }: ReplayViewProps): ReactElement {
         <button className={`ar-toolbar-button ${publishOpen ? 'active' : ''}`} onClick={() => { setPublishOpen(value => !value); setPlaying(false) }}><ShareIcon />{publishOpen ? t.back : t.publish}</button>
       </div>
       <div className="ar-search"><SearchIcon /><input value={query} onChange={event => setQuery(event.target.value)} placeholder={t.search} /></div>
-      <div className="ar-status"><StateDot state={snapshot.running ? 'ongoing' : 'done'} size={10} /><span>{snapshot.running ? t.running : t.recorded}</span><b>{t.local}</b></div>
+      <div className="ar-status"><StateDot state={session.running ? 'ongoing' : 'done'} size={10} /><span>{session.running ? t.running : t.recorded}</span><b>{t.local}</b></div>
     </header>
 
     <section className="ar-summary">
@@ -425,7 +437,7 @@ function ReplayView({ useSession, loadOlder }: ReplayViewProps): ReactElement {
       <aside className="ar-sidebar">
         <div className="ar-filters">{filters.map(item => <button key={item} className={filter === item ? 'active' : ''} onClick={() => setFilter(item)}>{filterLabels[item]}</button>)}</div>
         <div className="ar-list">
-          {snapshot.hasMore && <button className="ar-older" disabled={loadingOlder} onClick={() => void earlier()}>{loadingOlder ? t.loading : t.earlier}</button>}
+          {session.hasMore && <button className="ar-older" disabled={session.loadingOlder} onClick={() => void loadOlder()}>{session.loadingOlder ? t.loading : t.earlier}</button>}
           {filtered.length === 0 ? <div className="ar-no-match"><SearchIcon /><strong>{t.noMatch}</strong><span>{t.noMatchBody}</span></div> : filtered.map((event, index) => <button
             key={event.id}
             className={`ar-event ${active?.id === event.id ? 'active' : ''} ${replaying && index > activeIndex ? 'future' : ''} ${replaying && index < activeIndex ? 'played' : ''}`}

@@ -114,7 +114,7 @@ UI 明确跟随 DeepSeek Harness 的 `ui-trajectory` 与 `ui-primitives`。贡�
 
 ## 兼容性
 
-当前版本面向 DeepSeek Harness `0.1.0-rc.5+`，并使用 `0.1.0-rc.6` 开发依赖验证。Harness 仍处于 1.0 之前，客户端 slot 或快照契约可能变化。兼容问题请同时提供 Harness 与插件版本。
+当前版本面向 DeepSeek Harness `0.3.0-rc.2`，并使用同一版本的客户端、会话控制器与 Trajectory 包验证。Harness 仍处于 1.0 之前，客户端 slot 或快照契约可能变化。兼容问题请同时提供 Harness 与插件版本。
 
 欢迎提交 Issue 和 PR。请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)，版本记录见 [CHANGELOG.md](CHANGELOG.md)。
 
