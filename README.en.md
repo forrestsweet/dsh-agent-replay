@@ -74,10 +74,17 @@ Open a non-empty session and select **Replay** beside Chat and Trajectory.
 ### Directly from GitHub
 
 ```bash
-dsh plugin --profile web add github:forrestsweet/dsh-agent-replay
+dsh plugin --profile web add github:forrestsweet/dsh-agent-replay#<full-commit-SHA>
 ```
 
-Git dependencies run this repository's `prepare` build. pnpm 10 may ask you to allow the package build in the profile's `pnpm-workspace.yaml`; review the source, allow `dsh-agent-replay`, and rerun the command. Pin a commit SHA when reproducibility matters. See the official [Harness publishing guide](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.md#installing-from-github-the-build-script-catch).
+Git dependencies run this repository's `prepare` build. pnpm 10 and newer (including pnpm 11.25 used in verification) refuse the first install until the profile's `pnpm-workspace.yaml` explicitly allows the build. Pin and review a full commit SHA first. The first `add` fails and `dsh` prints the exact `allowBuilds` key required by the current pnpm version; after reviewing that commit, copy the key verbatim into the profile's `pnpm-workspace.yaml` path printed by `dsh`, for example:
+
+```yaml
+allowBuilds:
+  'dsh-agent-replay@https://codeload.github.com/forrestsweet/dsh-agent-replay/tar.gz/<full-commit-SHA>': true
+```
+
+Then rerun the same `add` command. That allowance permits this exact package version to execute build scripts on your machine at install time; do not allow an unreviewed branch or tag, and do not open the allowlist to unrelated packages. See the official [Harness publishing guide](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.md#installing-from-github-the-build-script-catch).
 
 ### Remove
 

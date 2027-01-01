@@ -74,10 +74,17 @@ dsh web
 ### 直接从 GitHub 安装
 
 ```bash
-dsh plugin --profile web add github:forrestsweet/dsh-agent-replay
+dsh plugin --profile web add github:forrestsweet/dsh-agent-replay#<完整-commit-SHA>
 ```
 
-Git 依赖会执行本仓库的 `prepare` 构建。pnpm 10 可能要求在 profile 的 `pnpm-workspace.yaml` 中明确允许该包构建；请先检查源码，再允许 `dsh-agent-replay` 并重新运行命令。对可复现性有要求时，请固定 commit SHA。细节见 Harness 官方[插件发布指南](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.zh.md#从-github-安装构建脚本这道坎)。
+Git 依赖会执行本仓库的 `prepare` 构建。pnpm 10 及以上版本（包括本次验证所用的 pnpm 11.25）会在 profile 的 `pnpm-workspace.yaml` 未明确允许构建时拒绝首次安装。请先固定并检查完整 commit SHA。首次 `add` 会失败，并由 `dsh` 打印当前 pnpm 版本所需的精确 `allowBuilds` 键；核对对应源码后，将该键原样加入 `dsh` 打印的 profile `pnpm-workspace.yaml`，例如：
+
+```yaml
+allowBuilds:
+  'dsh-agent-replay@https://codeload.github.com/forrestsweet/dsh-agent-replay/tar.gz/<完整-commit-SHA>': true
+```
+
+然后重新运行同一条 `add` 命令。该授权等于允许这个精确版本的包在安装时于本机执行构建脚本；不要允许未审阅的分支或标签，也不要顺带放开其他包。细节见 Harness 官方[插件发布指南](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.zh.md#从-github-安装构建脚本这道坎)。
 
 ### 移除
 

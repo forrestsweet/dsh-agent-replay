@@ -11,6 +11,10 @@ All notable changes to this project will be documented here. The format follows 
 - Inline SVG favicon in standalone exports, avoiding an extra network request or missing-site-icon error.
 - Automated checks for HTML escaping, notice rendering, synthetic labeling, and demo redaction boundaries.
 
+### Documentation
+
+- Clarified direct GitHub installation for pnpm 10+ and the exact, commit-pinned `allowBuilds` key printed by DeepSeek Harness.
+
 ### Notes
 
 - Demo content, test coverage, and maintenance were assisted by Codex (OpenAI).
