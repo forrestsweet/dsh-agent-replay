@@ -1,11 +1,14 @@
 /** DeepSeek Harness host half for the Agent Replay browser plugin. */
 export const name = 'dsh-agent-replay'
 
-export { redactText, sanitizeReplayEvents } from './privacy.ts'
-import { escapeHtml, shareHtml } from './share.ts'
+export {
+  defaultReplayTurns, getReplayTurn, inferReplayTurns, listReplayTurns, redactText,
+  replayTurnKey, sanitizeReplayEvents, selectReplayEvents, suggestReplayTitle,
+} from './privacy.ts'
+import { escapeHtml, prepareReplayExport, shareHtml, transcriptMarkdown } from './share.ts'
 import type { ReplayShareEvent } from './share.ts'
 
-export { escapeHtml, shareHtml }
+export { escapeHtml, prepareReplayExport, shareHtml, transcriptMarkdown }
 
 /** Add a visible, escaped notice to a standalone replay, such as a synthetic-demo disclosure. */
 export function shareHtmlWithNotice(

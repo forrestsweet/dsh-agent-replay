@@ -14,7 +14,7 @@ English | [简体中文](README.md)
   <a href="https://forrestsweet.github.io/dsh-agent-replay/"><img alt="Synthetic live demo" src="https://img.shields.io/badge/demo-synthetic-6956e5?style=flat-square" /></a>
 </p>
 
-**Replay what an agent actually did, then export a safer version to share.** Agent Replay adds a native **Replay** tab to DeepSeek Harness. It turns real session messages, model responses, tool calls, commands, errors, and timing into a searchable timeline and a standalone HTML replay.
+**Replay what an agent actually did, then export a safer version to share.** Agent Replay adds a native **Replay** tab to DeepSeek Harness. It turns real session messages, model responses, tool calls, commands, errors, and timing into a searchable timeline and a standalone HTML or Markdown transcript.
 
 ## See it in 10 seconds
 
@@ -28,7 +28,7 @@ The public demo needs no installation and makes no API requests. It is clearly l
 
 1. Open any non-empty Harness session and select **Replay**.
 2. Search, filter, inspect, or play events with their recorded timing.
-3. Select **Create share page** and export one interactive `.html` file.
+3. Select **Create share page**, choose the turns to include, inspect the final redacted preview, then export standalone `.html` or `.md`.
 
 ## Why this exists
 
@@ -39,7 +39,7 @@ Harness already ships **Trajectory**, an excellent developer diagnostics surface
 | Primary job | Inspect and debug the complete event ledger | Replay and communicate a session |
 | Audience | Agent developers | Teammates, maintainers, docs readers |
 | Data | Raw requests, usage, timing, event detail | Selected messages, tools, commands, errors, timing |
-| Sharing | In-product diagnosis | Redacted, standalone interactive HTML |
+| Sharing | In-product diagnosis | Redacted, standalone interactive HTML or Markdown |
 | Privacy boundary | Full local diagnostic context | System events excluded; common paths and secrets redacted |
 
 ## Features
@@ -48,7 +48,12 @@ Harness already ships **Trajectory**, an excellent developer diagnostics surface
 - Real Harness snapshot data, including messages, tools, commands, errors, timestamps, and durations
 - Recorded-time playback at 1×, 2×, or 4×
 - Event search, type filters, detail inspection, copy, and older-history loading
+- Selective turn export that defaults to the latest turn, each turn's user messages, and its final public assistant answer
+- Explicit opt-in for tool/command/error traces and image attachment placeholders
+- Exact pre-export transcript preview covering the sanitized title, event metadata, paths, and links
 - Standalone HTML export with a Trajectory-like ledger, overview lanes, inspector, dark mode, and no runtime dependency
+- Standalone Markdown export that fences all session-derived text so embedded HTML, images, and links remain literal
+- Strict offline HTML content security policy, no external assets, and no network-capable runtime API
 - Share selection that excludes system/context events and assistant reasoning
 - Built-in redaction for macOS/Windows user paths, common token shapes, bearer tokens, and key/value credentials
 - English and Chinese UI, following the active Harness locale
@@ -63,14 +68,14 @@ Requirements: Node.js `^24.22.3` or `>=26.13.1`, and DeepSeek Harness `0.4.0-rc.
 The release package contains the compiled host and client bundles. Installation does not run the `prepare` build and does not require an `allowBuilds` entry:
 
 ```bash
-curl -fLO https://github.com/forrestsweet/dsh-agent-replay/releases/download/v0.3.1/dsh-agent-replay-0.3.1.tgz
-curl -fLO https://github.com/forrestsweet/dsh-agent-replay/releases/download/v0.3.1/dsh-agent-replay-0.3.1.tgz.sha256
-shasum -a 256 -c dsh-agent-replay-0.3.1.tgz.sha256
-dsh plugin --profile web add ./dsh-agent-replay-0.3.1.tgz
+curl -fLO https://github.com/forrestsweet/dsh-agent-replay/releases/download/v0.4.0/dsh-agent-replay-0.4.0.tgz
+curl -fLO https://github.com/forrestsweet/dsh-agent-replay/releases/download/v0.4.0/dsh-agent-replay-0.4.0.tgz.sha256
+shasum -a 256 -c dsh-agent-replay-0.4.0.tgz.sha256
+dsh plugin --profile web add ./dsh-agent-replay-0.4.0.tgz
 dsh web
 ```
 
-On Linux, verify with `sha256sum -c dsh-agent-replay-0.3.1.tgz.sha256`. When upgrading, use the matching filename and links on that release's page.
+On Linux, verify with `sha256sum -c dsh-agent-replay-0.4.0.tgz.sha256`. When upgrading, use the matching filename and links on that release's page.
 
 ### From source
 
@@ -115,9 +120,15 @@ Agent Replay runs in the Harness web client and reads the session snapshot alrea
 Before HTML export it:
 
 - excludes system/context events and live/incomplete events;
-- exports the assistant's final text instead of hidden reasoning;
+- exports only the turns you select, defaulting to the latest turn;
+- includes each selected turn's user messages and its final public assistant answer by default, never hidden reasoning;
+- requires explicit opt-in for tool/command/error traces and `[Image attachment]` markers;
+- never loads or embeds attachment file contents; the plugin only has the placeholder exposed by the Harness snapshot;
+- previews the exact title and transcript being exported;
 - replaces `/Users/<name>` and `C:\\Users\\<name>` prefixes;
 - redacts common GitHub/OpenAI/Slack-style tokens, bearer tokens, and credential assignments.
+
+The standalone HTML applies a strict content security policy and contains only inline styles/scripts plus a data-URI favicon. Markdown bodies are placed in dynamically sized code fences, so embedded HTML, remote images, and links are displayed as literal text.
 
 Redaction is a safety net, not a guarantee. Always review an exported replay before publishing it. If you find a bypass, please follow [SECURITY.md](SECURITY.md) instead of opening a public issue.
 
@@ -137,7 +148,7 @@ The plugin has two entry points:
 - `src/index.ts` is the Harness host bundle entry.
 - `src/client/index.tsx` registers the Replay view and renders session data.
 - `src/privacy.ts` owns independently tested public-event selection and redaction.
-- `src/share.ts` renders standalone HTML for both plugin exports and the public demo.
+- `src/share.ts` prepares the sanitized export, renders standalone HTML for the plugin and public demo, and emits fenced Markdown transcripts.
 - `scripts/build-demo.mjs` builds the clearly labeled synthetic demo into `site/`.
 - `cordis.patch.yml` composes the plugin into a Harness profile.
 

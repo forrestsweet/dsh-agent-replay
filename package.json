@@ -1,8 +1,8 @@
 {
   "name": "dsh-agent-replay",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "packageManager": "pnpm@11.7.0",
-  "description": "Replay and share redacted DeepSeek Harness sessions as standalone HTML",
+  "description": "Replay and share redacted DeepSeek Harness sessions as standalone HTML or Markdown",
   "type": "module",
   "main": "lib/index.js",
   "exports": {

@@ -18,8 +18,11 @@ import {
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { useEffect, useMemo, useState } from 'react'
 import type { ReactElement } from 'react'
-import { sanitizeReplayEvents } from '../privacy.ts'
-import { shareHtml } from '../share.ts'
+import {
+  defaultReplayTurns, getReplayTurn, inferReplayTurns, listReplayTurns, replayTurnKey, suggestReplayTitle,
+} from '../privacy.ts'
+import type { ReplayTurn } from '../privacy.ts'
+import { prepareReplayExport, shareHtml } from '../share.ts'
 import { STYLES } from './styles.ts'
 
 type ReplayKind = 'user' | 'assistant' | 'tool' | 'command' | 'system' | 'error'
@@ -38,6 +41,7 @@ interface ReplayEvent {
   meta: readonly { label: string; value: string }[]
   durationMs?: number
   live?: boolean
+  attachments?: number
 }
 
 interface ReplayInjected {
@@ -58,11 +62,19 @@ const COPY = {
     sequence: 'Sequence', event: 'Event', timestamp: 'Timestamp', duration: 'Duration', turn: 'Turn', step: 'Step',
     live: 'LIVE', speed: 'Speed', startReplay: 'Replay from start', resume: 'Resume',
     raw: 'Recorded content', select: 'Select an event to inspect it.', publish: 'Create share page',
-    publishTitle: 'Share page', publishHint: 'Turn this session into a redacted, standalone replay for documentation, demos, and bug reports.',
+    publishTitle: 'Share page', publishHint: 'Choose the turns to share, inspect the exact content in the preview, then export as standalone HTML or Markdown.',
     pageTitle: 'Title',
-    privacy: 'Privacy', privacyReady: 'System context excluded · paths and common secrets redacted',
-    included: 'Public replay', includedHint: 'User, assistant, tool, command, and error events',
-    exportHtml: 'Export HTML', back: 'Event details', redacted: 'redactions', preview: 'Share preview',
+    privacy: 'Privacy', privacyReady: 'System context, live events, and hidden reasoning excluded · paths and common secrets redacted',
+    included: 'Public replay', includedHint: 'User messages and the final public assistant answer from each selected turn',
+    includedHintTrace: 'User messages, the final public assistant answer, and the opted-in tool trace',
+    turns: 'Turns', latestTurn: 'Latest turn', allTurns: 'All turns', clearTurns: 'Clear',
+    ungroupedTurn: 'No turn metadata', selectedTurns: 'selected',
+    includeTrace: 'Tool trace', traceHint: 'Optional: include tool calls, commands, and errors',
+    attachments: 'Attachment placeholders', attachmentsHint: 'Optional: keep “[Image attachment]” markers. File contents are never loaded or embedded.',
+    noAttachments: 'No attachment markers in the selected turns',
+    noSelection: 'Select at least one turn to export.',
+    preview: 'Final transcript preview', previewHint: 'The selected, redacted title and transcript exactly match both exports. Review paths and links before exporting.',
+    exportHtml: 'Export HTML', exportMarkdown: 'Export Markdown', back: 'Event details', redacted: 'redactions',
   },
   zh: {
     tab: '回放', title: '会话回放', subtitle: '完全基于当前会话真实事件生成的本地时间线',
@@ -75,11 +87,19 @@ const COPY = {
     sequence: '序号', event: '事件', timestamp: '时间', duration: '耗时', turn: '轮次', step: '步骤',
     live: '实时', speed: '速度', startReplay: '从头回放', resume: '继续',
     raw: '记录内容', select: '选择一个事件查看详情。', publish: '生成分享页',
-    publishTitle: '分享页', publishHint: '把本次会话转换成经过脱敏的独立回放，用于文档、演示和问题反馈。',
+    publishTitle: '分享页', publishHint: '选择要分享的轮次，检查最终离开本机的内容，再导出独立 HTML 或 Markdown。',
     pageTitle: '页面标题',
-    privacy: '隐私处理', privacyReady: '已排除系统上下文，并脱敏本地路径和常见密钥',
-    included: '公开内容', includedHint: '用户、助手、工具、命令和错误事件',
-    exportHtml: '导出 HTML', back: '事件详情', redacted: '处脱敏', preview: '分享预览',
+    privacy: '隐私处理', privacyReady: '始终排除系统上下文、实时事件和隐藏推理，并脱敏本地路径和常见密钥',
+    included: '公开内容', includedHint: '每个所选轮次的用户消息与最后一条公开助手回答',
+    includedHintTrace: '用户消息、最后一条公开助手回答，以及手动选中的工具轨迹',
+    turns: '轮次', latestTurn: '最新一轮', allTurns: '全部轮次', clearTurns: '清空',
+    ungroupedTurn: '无轮次元数据', selectedTurns: '已选',
+    includeTrace: '工具轨迹', traceHint: '可选：包含工具调用、命令和错误',
+    attachments: '附件占位', attachmentsHint: '可选：保留“[Image attachment]”占位标记；插件不会读取或嵌入附件文件内容。',
+    noAttachments: '所选轮次没有附件占位',
+    noSelection: '请至少选择一个轮次后再导出。',
+    preview: '最终转录预览', previewHint: '下方所选内容脱敏后的标题与转录将原样写入两种导出文件。导出前请检查路径和链接。',
+    exportHtml: '导出 HTML', exportMarkdown: '导出 Markdown', back: '事件详情', redacted: '处脱敏',
   },
 } as const
 
@@ -138,9 +158,23 @@ function contentText(content: readonly unknown[]): string {
     const item = block as Record<string, unknown>
     if (typeof item.text === 'string') return item.text
     if (item.type === 'image') return '[Image attachment]'
-    if (item.type === 'tool-result' && 'content' in item) return stringifyUnknown(item.content)
+    if (item.type === 'tool-result' && 'content' in item) {
+      if (typeof item.content === 'string') return item.content
+      if (Array.isArray(item.content)) return contentText(item.content)
+      return stringifyUnknown(item.content)
+    }
     return stringifyUnknown(block)
   }).filter(Boolean).join('\n\n')
+}
+
+function countAttachments(content: readonly unknown[]): number {
+  return content.reduce<number>((count, block) => {
+    if (typeof block !== 'object' || block === null) return count
+    const item = block as Record<string, unknown>
+    if (item.type === 'image') return count + 1
+    if (item.type === 'tool-result' && Array.isArray(item.content)) return count + countAttachments(item.content)
+    return count
+  }, 0)
 }
 
 function assistantText(blocks: readonly AssistantBlock[]): string {
@@ -173,14 +207,17 @@ function nodeEvent(node: ConversationNode): ReplayEvent {
   switch (node.kind) {
     case 'user': {
       const body = contentText(node.content)
-      return { ...base, kind: 'user', title: 'User message', summary: oneLine(body, 'Message'), body, meta }
+      const attachments = countAttachments(node.content)
+      return { ...base, kind: 'user', title: 'User message', summary: oneLine(body, 'Message'), body, meta, attachments }
     }
     case 'steering': {
       const body = contentText(node.content)
-      return { ...base, kind: 'user', title: 'Steering message', summary: oneLine(body, 'Steering'), body, meta }
+      const attachments = countAttachments(node.content)
+      return { ...base, kind: 'user', title: 'Steering message', summary: oneLine(body, 'Steering'), body, meta, attachments }
     }
     case 'assistant': {
       const body = assistantText(node.blocks)
+      const attachments = node.blocks.filter((block: AssistantBlock) => block.kind === 'image').length
       const publicBody = node.blocks
         .filter((block: AssistantBlock) => block.kind === 'text')
         .map((block: AssistantBlock) => block.kind === 'text' ? block.text : '')
@@ -193,18 +230,19 @@ function nodeEvent(node: ConversationNode): ReplayEvent {
       return {
         ...base, kind: 'assistant', title: model ? `Assistant · ${model}` : 'Assistant response',
         summary: oneLine(publicBody || body, node.interrupted ? 'Interrupted response' : 'Response'),
-        body, publicBody, meta, durationMs,
+        body, publicBody, meta, durationMs, attachments,
       }
     }
     case 'tool-result': {
       const name = node.name || node.callId
       const result = contentText(node.content)
+      const attachments = countAttachments(node.content)
       const args = node.call === null ? toolArgsText(node.args) : toPretty(node.call.argsRaw)
       const body = [args && `Arguments\n${args}`, result && `Result\n${result}`].filter(Boolean).join('\n\n')
       return {
         ...base, kind: node.isError ? 'error' : 'tool', title: name,
         summary: node.isError ? oneLine(result, 'Tool failed') : oneLine(result, 'Tool completed'), body, meta,
-        durationMs: node.callTime === null ? undefined : Math.max(0, node.time - node.callTime),
+        durationMs: node.callTime === null ? undefined : Math.max(0, node.time - node.callTime), attachments,
       }
     }
     case 'command': {
@@ -258,7 +296,9 @@ function partialEvent(snapshot: TrajectorySnapshot): ReplayEvent | null {
 }
 
 function buildEvents(snapshot: TrajectorySnapshot): ReplayEvent[] {
-  const settled = snapshot.eventNodes.map(nodeEvent)
+  const settled = inferReplayTurns(
+    snapshot.eventNodes.slice().sort((a, b) => a.seq - b.seq).map(nodeEvent),
+  )
   const running = snapshot.runningCalls.map(runningToolEvent)
   const partial = partialEvent(snapshot)
   return [...settled, ...running, ...(partial === null ? [] : [partial])]
@@ -290,6 +330,7 @@ function ReplayView({ useSession, useTrajectory, loadOlder }: ReplayViewProps): 
   const session = useSession(value => value)
   const t = COPY[language()]
   const events = useMemo(() => buildEvents(snapshot), [snapshot])
+  const turns = useMemo(() => listReplayTurns(events), [events])
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -298,12 +339,26 @@ function ReplayView({ useSession, useTrajectory, loadOlder }: ReplayViewProps): 
   const [rate, setRate] = useState(1)
   const [copied, setCopied] = useState(false)
   const [publishOpen, setPublishOpen] = useState(false)
-  const [shareTitle, setShareTitle] = useState(() => localStorage.getItem('agent-replay:title') ?? '')
+  const titleStorageKey = `agent-replay:title:${session.sessionId}`
+  const [shareTitleState, setShareTitleState] = useState<{ sessionId: SessionId; value: string }>(() => ({
+    sessionId: session.sessionId, value: localStorage.getItem(titleStorageKey) ?? '',
+  }))
+  const shareTitle = shareTitleState.sessionId === session.sessionId
+    ? shareTitleState.value
+    : (localStorage.getItem(titleStorageKey) ?? '')
+  const [selectedTurns, setSelectedTurns] = useState<ReplayTurn[]>(() => defaultReplayTurns(events))
+  const [includeTrace, setIncludeTrace] = useState(false)
+  const [includeAttachments, setIncludeAttachments] = useState(false)
 
   useEffect(() => {
-    // Remove the repository field persisted by the discarded early preview.
+    // Remove fields persisted by the discarded early preview.
     localStorage.removeItem('agent-replay:repo')
+    localStorage.removeItem('agent-replay:title')
   }, [])
+
+  useEffect(() => {
+    setPublishOpen(false)
+  }, [session.sessionId])
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase()
@@ -318,9 +373,19 @@ function ReplayView({ useSession, useTrajectory, loadOlder }: ReplayViewProps): 
   const elapsed = startTime === null || endTime === null ? 0 : Math.max(0, endTime - startTime)
   const toolCount = events.filter(event => event.sourceKind === 'tool-result').length
   const errorCount = events.filter(event => event.kind === 'error').length
-  const published = useMemo(() => sanitizeReplayEvents(events), [events])
-  const defaultTitle = events.find(event => event.kind === 'user')?.summary ?? t.title
+  const defaultTitle = useMemo(() => suggestReplayTitle(events, {
+    turns: selectedTurns, includeTrace, includeAttachments,
+  }, t.title), [events, selectedTurns, includeTrace, includeAttachments, t.title])
   const resolvedTitle = shareTitle.trim() || defaultTitle
+  const prepared = useMemo(() => prepareReplayExport(resolvedTitle, events, {
+    turns: selectedTurns, includeTrace, includeAttachments,
+  }), [resolvedTitle, events, selectedTurns, includeTrace, includeAttachments])
+  const attachmentCount = useMemo(() => {
+    const selected = new Set(selectedTurns)
+    return events.filter(event => event.kind !== 'system' && !event.live && selected.has(getReplayTurn(event))
+      && (event.kind === 'user' || (includeTrace && (event.kind === 'tool' || event.kind === 'command' || event.kind === 'error'))))
+      .reduce((total, event) => total + (event.attachments ?? 0), 0)
+  }, [events, selectedTurns, includeTrace])
 
   useEffect(() => {
     if (filtered.length === 0) {
@@ -331,6 +396,19 @@ function ReplayView({ useSession, useTrajectory, loadOlder }: ReplayViewProps): 
       setSelectedId(filtered.at(-1)?.id ?? null)
     }
   }, [filtered, selectedId])
+
+  useEffect(() => {
+    const available = new Set(turns.map(group => replayTurnKey(group.turn)))
+    setSelectedTurns((current) => {
+      const valid = current.filter(turn => available.has(replayTurnKey(turn)))
+      if (valid.length === current.length) return current
+      return valid.length > 0 ? valid : defaultReplayTurns(events)
+    })
+  }, [events, turns])
+
+  useEffect(() => {
+    if (attachmentCount === 0) setIncludeAttachments(false)
+  }, [attachmentCount])
 
   useEffect(() => {
     if (!playing || filtered.length === 0) return
@@ -378,15 +456,34 @@ function ReplayView({ useSession, useTrajectory, loadOlder }: ReplayViewProps): 
     } catch {}
   }
 
-  function exportReplay(): void {
-    if (published.events.length === 0) return
-    localStorage.setItem('agent-replay:title', shareTitle)
+  function togglePublishView(): void {
+    if (!publishOpen) {
+      setSelectedTurns(defaultReplayTurns(events))
+      setIncludeTrace(false)
+      setIncludeAttachments(false)
+    }
+    setPublishOpen(!publishOpen)
+    setPlaying(false)
+  }
+
+  function toggleTurn(turn: ReplayTurn): void {
+    setSelectedTurns(current => current.includes(turn)
+      ? current.filter(item => item !== turn)
+      : [...current, turn])
+  }
+
+  function exportReplay(format: 'html' | 'markdown'): void {
+    if (prepared.events.length === 0) return
+    localStorage.setItem(titleStorageKey, shareTitle)
     localStorage.removeItem('agent-replay:repo')
-    const blob = new Blob([shareHtml(resolvedTitle, published.events)], { type: 'text/html;charset=utf-8' })
+    const content = format === 'html' ? shareHtml(prepared.title, prepared.events) : prepared.markdown
+    const mime = format === 'html' ? 'text/html' : 'text/markdown'
+    const extension = format === 'html' ? 'html' : 'md'
+    const blob = new Blob([content], { type: `${mime};charset=utf-8` })
     const href = URL.createObjectURL(blob)
     const anchor = document.createElement('a')
     anchor.href = href
-    anchor.download = `${resolvedTitle.replace(/[^a-z0-9\u4e00-\u9fff]+/gi, '-').replace(/^-|-$/g, '') || 'agent-replay'}.html`
+    anchor.download = `${prepared.title.replace(/[^a-z0-9\u4e00-\u9fff]+/gi, '-').replace(/^-|-$/g, '') || 'agent-replay'}.${extension}`
     anchor.click()
     window.setTimeout(() => URL.revokeObjectURL(href), 1_000)
   }
@@ -403,7 +500,7 @@ function ReplayView({ useSession, useTrajectory, loadOlder }: ReplayViewProps): 
     <header className="ar-toolbar">
       <div className="ar-toolbar-actions">
         <button className="ar-toolbar-button" onClick={playing ? () => setPlaying(false) : replayFromStart}>{playing ? <PauseIcon /> : <PlayIcon />}{playing ? t.pause : t.startReplay}</button>
-        <button className={`ar-toolbar-button ${publishOpen ? 'active' : ''}`} onClick={() => { setPublishOpen(value => !value); setPlaying(false) }}><ShareIcon />{publishOpen ? t.back : t.publish}</button>
+        <button className={`ar-toolbar-button ${publishOpen ? 'active' : ''}`} onClick={togglePublishView}><ShareIcon />{publishOpen ? t.back : t.publish}</button>
       </div>
       <div className="ar-search"><SearchIcon /><input value={query} onChange={event => setQuery(event.target.value)} placeholder={t.search} /></div>
       <div className="ar-status"><StateDot state={session.running ? 'ongoing' : 'done'} size={10} /><span>{session.running ? t.running : t.recorded}</span><b>{t.local}</b></div>
@@ -448,15 +545,54 @@ function ReplayView({ useSession, useTrajectory, loadOlder }: ReplayViewProps): 
         {publishOpen ? <div className="ar-publish">
           <div className="ar-publish-head"><div><span>{t.publishTitle}</span><h2>{t.publish}</h2><p>{t.publishHint}</p></div><ShareIcon /></div>
           <div className="ar-settings">
-            <label><span>{t.pageTitle}</span><Input className="ar-settings-input" value={shareTitle} onChange={event => setShareTitle(event.target.value)} placeholder={defaultTitle} /></label>
-            <div className="ar-setting-row"><span><ShieldIcon />{t.privacy}</span><div><strong>{t.privacyReady}</strong><small>{published.redactions} {t.redacted}</small></div></div>
-            <div className="ar-setting-row"><span><ShareIcon />{t.included}</span><div><strong>{published.events.length} {t.events}</strong><small>{t.includedHint}</small></div></div>
+            <label><span>{t.pageTitle}</span><Input className="ar-settings-input" value={shareTitle} onChange={event => setShareTitleState({
+              sessionId: session.sessionId, value: event.target.value,
+            })} placeholder={defaultTitle} /></label>
+            <div className="ar-setting-row ar-turns-row">
+              <span><ShareIcon />{t.turns}</span>
+              <div className="ar-turn-picker">
+                <div className="ar-turn-actions">
+                  <button onClick={() => setSelectedTurns(defaultReplayTurns(events))}>{t.latestTurn}</button>
+                  <button onClick={() => setSelectedTurns(turns.map(group => group.turn))}>{t.allTurns}</button>
+                  <button onClick={() => setSelectedTurns([])}>{t.clearTurns}</button>
+                  <small>{selectedTurns.length} / {turns.length} {t.selectedTurns}</small>
+                </div>
+                <div className="ar-turn-list">{turns.map(group => <label key={replayTurnKey(group.turn)} className="ar-check">
+                  <input type="checkbox" checked={selectedTurns.includes(group.turn)} onChange={() => toggleTurn(group.turn)} />
+                  <span><strong>{group.turn === null ? t.ungroupedTurn : `${t.turn} ${group.turn}`}</strong><small>{group.events.length} {t.events}</small></span>
+                </label>)}</div>
+              </div>
+            </div>
+            <div className="ar-setting-row">
+              <span>{t.includeTrace}</span>
+              <div><label className="ar-check">
+                <input type="checkbox" checked={includeTrace} onChange={event => setIncludeTrace(event.target.checked)} />
+                <span><strong>{t.traceHint}</strong></span>
+              </label></div>
+            </div>
+            <div className="ar-setting-row">
+              <span>{t.attachments}</span>
+              <div><label className="ar-check">
+                <input type="checkbox" checked={includeAttachments} disabled={attachmentCount === 0} onChange={event => setIncludeAttachments(event.target.checked)} />
+                <span><strong>{attachmentCount === 0 ? t.noAttachments : t.attachmentsHint}</strong></span>
+              </label></div>
+            </div>
+            <div className="ar-setting-row"><span><ShieldIcon />{t.privacy}</span><div><strong>{t.privacyReady}</strong><small>{prepared.redactions} {t.redacted}</small></div></div>
+            <div className="ar-setting-row"><span><ShareIcon />{t.included}</span><div><strong>{prepared.events.length} {t.events}</strong><small>{includeTrace ? t.includedHintTrace : t.includedHint}</small></div></div>
           </div>
           <div className="ar-share-preview">
-            <span>{t.preview}</span><h3>{resolvedTitle}</h3>
-            <p>{published.events.length} {t.events} · {toolCount} {t.tools} · {formatDuration(elapsed)}</p>
+            <span>{t.preview}</span>
+            <p>{t.previewHint}</p>
+            <h3>{prepared.title}</h3>
+            <p>{prepared.events.length} {t.events} · {selectedTurns.length} / {turns.length} {t.selectedTurns}</p>
+            {prepared.events.length === 0
+              ? <div className="ar-preview-empty">{t.noSelection}</div>
+              : <pre className="ar-transcript-preview">{prepared.markdown}</pre>}
           </div>
-          <Button className="ar-export" size="sm" variant="primary" icon={<DownloadIcon size={13} />} disabled={published.events.length === 0} onClick={exportReplay}>{t.exportHtml}</Button>
+          <div className="ar-export-actions">
+            <Button size="sm" variant="primary" icon={<DownloadIcon size={13} />} disabled={prepared.events.length === 0} onClick={() => exportReplay('html')}>{t.exportHtml}</Button>
+            <Button size="sm" variant="outline" icon={<IconCodeOutlineRegular size={13} />} disabled={prepared.events.length === 0} onClick={() => exportReplay('markdown')}>{t.exportMarkdown}</Button>
+          </div>
         </div> : active === null ? <div className="ar-select-hint">{t.select}</div> : <>
           <div className="ar-detail-head">
             <span className={`ar-detail-icon ${active.kind}`}><EventIcon kind={active.kind} /></span>

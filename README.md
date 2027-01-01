@@ -14,7 +14,7 @@
   <a href="https://forrestsweet.github.io/dsh-agent-replay/"><img alt="合成数据在线演示" src="https://img.shields.io/badge/demo-synthetic-6956e5?style=flat-square" /></a>
 </p>
 
-**回放 Agent 真正做过的事情，再导出一个更适合分享的版本。** Agent Replay 为 DeepSeek Harness 增加原生的 **回放** 标签页，把真实会话中的消息、模型回复、工具调用、命令、错误和耗时转换为可搜索时间线，并可导出为独立 HTML 回放。
+**回放 Agent 真正做过的事情，再导出一个更适合分享的版本。** Agent Replay 为 DeepSeek Harness 增加原生的 **回放** 标签页，把真实会话中的消息、模型回复、工具调用、命令、错误和耗时转换为可搜索时间线，并可导出为独立 HTML 回放或 Markdown 转录。
 
 ## 10 秒看懂
 
@@ -28,7 +28,7 @@
 
 1. 打开任意非空 Harness 会话，选择 **回放**。
 2. 搜索、筛选、检查事件，或按记录时间播放。
-3. 选择 **生成分享页**，导出一个可交互的 `.html` 文件。
+3. 选择 **生成分享页**，挑选要包含的轮次，检查最终脱敏预览，再导出独立 `.html` 或 `.md`。
 
 ## 为什么需要它
 
@@ -39,7 +39,7 @@ Harness 已经内置了很优秀的开发诊断界面 **Trajectory（轨迹）**
 | 主要目标 | 检查和调试完整事件账本 | 回放并讲清楚一次会话 |
 | 主要读者 | Agent 开发者 | 团队成员、维护者、文档读者 |
 | 数据 | 原始请求、用量、耗时和事件细节 | 经过选择的消息、工具、命令、错误和耗时 |
-| 分享方式 | 产品内诊断 | 脱敏、独立、可交互 HTML |
+| 分享方式 | 产品内诊断 | 脱敏、独立的可交互 HTML 或 Markdown |
 | 隐私边界 | 完整本地诊断上下文 | 排除系统事件；脱敏常见路径和密钥 |
 
 ## 功能
@@ -48,7 +48,12 @@ Harness 已经内置了很优秀的开发诊断界面 **Trajectory（轨迹）**
 - 完全使用 Harness 真实快照：消息、工具、命令、错误、时间戳与耗时
 - 1×、2×、4× 记录时间回放
 - 搜索、类型筛选、详情检查、复制和加载更早历史
+- 选择性轮次导出：默认只选最新一轮，并保留每轮的用户消息与最后一条公开助手回答
+- 工具/命令/错误轨迹和图片附件占位必须明确手动勾选
+- 导出前展示最终脱敏转录预览，覆盖标题、事件信息、路径和链接
 - 独立 HTML 导出：Trajectory 风格事件账本、概览轨道、详情检查器、深色模式，无运行时依赖
+- 独立 Markdown 导出：所有会话来源文本都置于动态代码围栏中，内嵌 HTML、图片和链接只按字面文本显示
+- 严格离线的 HTML 内容安全策略、无外部资源、无具备联网能力的运行时 API
 - 分享时排除系统/上下文事件与助手隐藏推理
 - 自动脱敏 macOS/Windows 用户路径、常见 Token、Bearer Token 和键值型凭据
 - 中英文 UI，跟随 Harness 当前语言
@@ -63,14 +68,14 @@ Harness 已经内置了很优秀的开发诊断界面 **Trajectory（轨迹）**
 发布包已包含编译后的宿主端和客户端文件，安装时不会执行 `prepare` 构建，也不需要配置 `allowBuilds`：
 
 ```bash
-curl -fLO https://github.com/forrestsweet/dsh-agent-replay/releases/download/v0.3.1/dsh-agent-replay-0.3.1.tgz
-curl -fLO https://github.com/forrestsweet/dsh-agent-replay/releases/download/v0.3.1/dsh-agent-replay-0.3.1.tgz.sha256
-shasum -a 256 -c dsh-agent-replay-0.3.1.tgz.sha256
-dsh plugin --profile web add ./dsh-agent-replay-0.3.1.tgz
+curl -fLO https://github.com/forrestsweet/dsh-agent-replay/releases/download/v0.4.0/dsh-agent-replay-0.4.0.tgz
+curl -fLO https://github.com/forrestsweet/dsh-agent-replay/releases/download/v0.4.0/dsh-agent-replay-0.4.0.tgz.sha256
+shasum -a 256 -c dsh-agent-replay-0.4.0.tgz.sha256
+dsh plugin --profile web add ./dsh-agent-replay-0.4.0.tgz
 dsh web
 ```
 
-Linux 上可用 `sha256sum -c dsh-agent-replay-0.3.1.tgz.sha256` 校验。升级时请改用对应版本 Release 页中的文件名和链接。
+Linux 上可用 `sha256sum -c dsh-agent-replay-0.4.0.tgz.sha256` 校验。升级时请改用对应版本 Release 页中的文件名和链接。
 
 ### 从源码安装
 
@@ -115,9 +120,15 @@ Agent Replay 运行在 Harness Web 客户端中，只读取浏览器里已经存
 导出 HTML 前会：
 
 - 排除系统/上下文事件以及尚未完成的实时事件；
-- 只导出助手最终文本，不导出隐藏推理；
+- 只导出你明确选择的轮次，默认选择最新一轮；
+- 默认只包含每个所选轮次的用户消息和最后一条公开助手回答，绝不导出隐藏推理；
+- 工具/命令/错误轨迹以及 `[Image attachment]` 占位必须明确手动勾选；
+- 不会读取或嵌入附件文件内容；插件只拿到 Harness 快照暴露的占位标记；
+- 在导出前预览将被写入文件的实际标题与转录；
 - 替换 `/Users/<name>` 和 `C:\\Users\\<name>` 路径前缀；
 - 脱敏常见 GitHub/OpenAI/Slack 形式的 Token、Bearer Token 和凭据赋值。
+
+独立 HTML 使用严格内容安全策略，只包含内联样式/脚本与 data URI 图标。Markdown 正文放在动态长度代码围栏中，因此内嵌 HTML、远程图片和链接只按字面文本显示。
 
 自动脱敏是安全网，不是绝对保证。公开发布前请人工检查导出文件。若发现脱敏绕过，请按 [SECURITY.md](SECURITY.md) 私下报告，不要创建公开 Issue。
 
@@ -137,7 +148,7 @@ npm pack --dry-run --ignore-scripts
 - `src/index.ts`：Harness 宿主端 bundle 入口。
 - `src/client/index.tsx`：注册回放视图并渲染会话数据。
 - `src/privacy.ts`：经过独立测试的公开事件选择与脱敏逻辑。
-- `src/share.ts`：供插件导出与公开演示共用的独立 HTML 渲染器。
+- `src/share.ts`：准备脱敏导出内容、渲染供插件与公开演示共用的独立 HTML，并生成带安全围栏的 Markdown 转录。
 - `scripts/build-demo.mjs`：生成明确标注为合成数据的演示并写入 `site/`。
 - `cordis.patch.yml`：将插件组合进 Harness profile。
 

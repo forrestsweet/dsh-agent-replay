@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and releases use [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2027-01-01
+
+### Added
+
+- Selective turn export with a privacy-first latest-turn default.
+- Per-turn default of user messages plus the final public assistant answer; intermediate responses stay out.
+- Explicit opt-in for tool/command/error traces and `[Image attachment]` placeholders. Attachment bytes are never loaded or embedded.
+- Exact pre-export transcript preview covering the sanitized title, event metadata, paths, and links.
+- Standalone Markdown export with dynamically sized code fences so embedded HTML, remote images, and links stay literal.
+- Strict offline content security policy and no-referrer metadata in standalone HTML exports.
+- Unit coverage for turn grouping, final-answer selection, trace and attachment opt-ins, redaction parity, dynamic Markdown fences, and HTML hardening.
+
+### Changed
+
+- Sharing no longer exports every public event by default.
+- HTML event data escapes every `<`, line separator, and paragraph separator before insertion into the inline script.
+- README privacy guidance now distinguishes attachment placeholders from attachment file contents.
+
+### Notes
+
+- Feature design, implementation, tests, and documentation were assisted by Codex (OpenAI).
+
 ## [0.3.1] - 2027-01-01
 
 ### Added
@@ -69,7 +91,8 @@ All notable changes to this project will be documented here. The format follows 
 - Privacy unit tests, community health files, issue forms, pull request template, and CI.
 - Real, privacy-safe Harness screenshots and a concise project overview graphic.
 
-[Unreleased]: https://github.com/forrestsweet/dsh-agent-replay/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/forrestsweet/dsh-agent-replay/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/forrestsweet/dsh-agent-replay/releases/tag/v0.4.0
 [0.3.1]: https://github.com/forrestsweet/dsh-agent-replay/releases/tag/v0.3.1
 [0.3.0]: https://github.com/forrestsweet/dsh-agent-replay/releases/tag/v0.3.0
 [0.2.0]: https://github.com/forrestsweet/dsh-agent-replay/releases/tag/v0.2.0
