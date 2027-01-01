@@ -2,6 +2,35 @@
 
 All notable changes to this project will be documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and releases use [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2027-01-01
+
+### Added
+
+- Install-free Agent Replay Studio at `https://forrestsweet.github.io/dsh-agent-replay/studio.html` for processing local JSON files, pasted JSON, or the synthetic sample entirely inside the browser tab.
+- Support for both reopenable `agent-replay/v1` snapshots and `dsh-turn-export` JSON in Studio.
+- Studio turn selection, latest/all/clear controls, explicit trace and attachment opt-ins, exact HTML and Markdown previews, clipboard copy, and local HTML, Markdown, and snapshot downloads.
+- Plugin and Studio snapshot export using a strict event allowlist and a second redaction pass before serialization.
+- Visible `AI-assisted` disclosure in standalone HTML exports, alongside the existing generator metadata and visible Markdown notice.
+- Import limits of 8 MiB, 5,000 events, and 500 turns, with tests for malformed, unsupported, non-public, and oversized inputs.
+- Studio unit tests, screenshot-backed desktop/mobile browser verification, and offline/no-network checks.
+
+### Changed
+
+- Assistant events marked `intermediate` are never selected as a turn's final public answer.
+- Agent Replay Studio is included in the prebuilt package as `lib/studio.js` and generated from the same privacy and rendering modules as the plugin.
+- Both READMEs now lead with the install-free Studio and document its offline privacy boundary and supported inputs.
+- Standalone replay toolbars now keep their title, disclosure, controls, and event count on one line with ellipsis at narrow widths.
+
+### Verified
+
+- `pnpm check`
+- `npm pack --dry-run --ignore-scripts`
+- Headless Chrome at `1440x900` and `390x844` with no console error, page error, external request, or horizontal overflow
+
+### Notes
+
+- Studio design, implementation, tests, documentation, and browser verification were assisted by Codex (OpenAI).
+
 ## [0.4.0] - 2027-01-01
 
 ### Added
@@ -91,7 +120,8 @@ All notable changes to this project will be documented here. The format follows 
 - Privacy unit tests, community health files, issue forms, pull request template, and CI.
 - Real, privacy-safe Harness screenshots and a concise project overview graphic.
 
-[Unreleased]: https://github.com/forrestsweet/dsh-agent-replay/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/forrestsweet/dsh-agent-replay/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/forrestsweet/dsh-agent-replay/releases/tag/v0.5.0
 [0.4.0]: https://github.com/forrestsweet/dsh-agent-replay/releases/tag/v0.4.0
 [0.3.1]: https://github.com/forrestsweet/dsh-agent-replay/releases/tag/v0.3.1
 [0.3.0]: https://github.com/forrestsweet/dsh-agent-replay/releases/tag/v0.3.0

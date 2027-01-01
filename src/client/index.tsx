@@ -22,6 +22,7 @@ import {
   defaultReplayTurns, getReplayTurn, inferReplayTurns, listReplayTurns, replayTurnKey, suggestReplayTitle,
 } from '../privacy.ts'
 import type { ReplayTurn } from '../privacy.ts'
+import { serializeReplaySnapshot } from '../import.ts'
 import { prepareReplayExport, shareHtml } from '../share.ts'
 import { STYLES } from './styles.ts'
 
@@ -38,6 +39,7 @@ interface ReplayEvent {
   summary: string
   body: string
   publicBody?: string
+  answerRole?: 'final' | 'intermediate'
   meta: readonly { label: string; value: string }[]
   durationMs?: number
   live?: boolean
@@ -75,6 +77,7 @@ const COPY = {
     noSelection: 'Select at least one turn to export.',
     preview: 'Final transcript preview', previewHint: 'The selected, redacted title and transcript exactly match both exports. Review paths and links before exporting.',
     exportHtml: 'Export HTML', exportMarkdown: 'Export Markdown', back: 'Event details', redacted: 'redactions',
+    exportSnapshot: 'Export snapshot JSON',
   },
   zh: {
     tab: '回放', title: '会话回放', subtitle: '完全基于当前会话真实事件生成的本地时间线',
@@ -100,6 +103,7 @@ const COPY = {
     noSelection: '请至少选择一个轮次后再导出。',
     preview: '最终转录预览', previewHint: '下方所选内容脱敏后的标题与转录将原样写入两种导出文件。导出前请检查路径和链接。',
     exportHtml: '导出 HTML', exportMarkdown: '导出 Markdown', back: '事件详情', redacted: '处脱敏',
+    exportSnapshot: '导出快照 JSON',
   },
 } as const
 
@@ -231,6 +235,8 @@ function nodeEvent(node: ConversationNode): ReplayEvent {
         ...base, kind: 'assistant', title: model ? `Assistant · ${model}` : 'Assistant response',
         summary: oneLine(publicBody || body, node.interrupted ? 'Interrupted response' : 'Response'),
         body, publicBody, meta, durationMs, attachments,
+        answerRole: node.interrupted || node.blocks.some((block: AssistantBlock) => block.kind === 'tool-call')
+          ? 'intermediate' : 'final',
       }
     }
     case 'tool-result': {
@@ -472,13 +478,19 @@ function ReplayView({ useSession, useTrajectory, loadOlder }: ReplayViewProps): 
       : [...current, turn])
   }
 
-  function exportReplay(format: 'html' | 'markdown'): void {
+  function exportReplay(format: 'html' | 'markdown' | 'snapshot'): void {
     if (prepared.events.length === 0) return
     localStorage.setItem(titleStorageKey, shareTitle)
     localStorage.removeItem('agent-replay:repo')
-    const content = format === 'html' ? shareHtml(prepared.title, prepared.events) : prepared.markdown
-    const mime = format === 'html' ? 'text/html' : 'text/markdown'
-    const extension = format === 'html' ? 'html' : 'md'
+    const content = format === 'html'
+      ? shareHtml(prepared.title, prepared.events)
+      : format === 'markdown'
+        ? prepared.markdown
+        : serializeReplaySnapshot(prepared.title, prepared.events)
+    const mime = format === 'html'
+      ? 'text/html'
+      : format === 'markdown' ? 'text/markdown' : 'application/json'
+    const extension = format === 'html' ? 'html' : format === 'markdown' ? 'md' : 'agent-replay.json'
     const blob = new Blob([content], { type: `${mime};charset=utf-8` })
     const href = URL.createObjectURL(blob)
     const anchor = document.createElement('a')
@@ -592,6 +604,7 @@ function ReplayView({ useSession, useTrajectory, loadOlder }: ReplayViewProps): 
           <div className="ar-export-actions">
             <Button size="sm" variant="primary" icon={<DownloadIcon size={13} />} disabled={prepared.events.length === 0} onClick={() => exportReplay('html')}>{t.exportHtml}</Button>
             <Button size="sm" variant="outline" icon={<IconCodeOutlineRegular size={13} />} disabled={prepared.events.length === 0} onClick={() => exportReplay('markdown')}>{t.exportMarkdown}</Button>
+            <Button size="sm" variant="outline" icon={<DownloadIcon size={13} />} disabled={prepared.events.length === 0} onClick={() => exportReplay('snapshot')}>{t.exportSnapshot}</Button>
           </div>
         </div> : active === null ? <div className="ar-select-hint">{t.select}</div> : <>
           <div className="ar-detail-head">

@@ -26,6 +26,9 @@ test('escapes HTML labels and keeps event payloads inside the data script', () =
   assert.match(html, /form-action 'none'/)
   assert.match(html, /name="referrer" content="no-referrer"/)
   assert.match(html, /name="generator" content="Agent Replay; built with Codex \(OpenAI\) assistance"/)
+  assert.match(html, /role="note" aria-label="Built with Codex \(OpenAI\) assistance"/)
+  assert.match(html, />AI-assisted<\/span>/)
+  assert.match(html, /\.toolbar strong\{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap\}/)
   assert.doesNotMatch(html, /<script[^>]+src=/i)
   assert.doesNotMatch(html, /<link[^>]+rel="stylesheet"/i)
   assert.doesNotMatch(html, /<form\b/i)
@@ -34,9 +37,14 @@ test('escapes HTML labels and keeps event payloads inside the data script', () =
 })
 
 test('adds a visible escaped synthetic-data notice when requested', () => {
-  const html = shareHtmlWithNotice('SYNTHETIC DEMO', events, 'Fictional data <only>')
+  const html = shareHtmlWithNotice('SYNTHETIC DEMO', events, 'Fictional data <only>', {
+    href: './studio.html?x=<bad>',
+    label: 'Open <Studio>',
+  })
   assert.match(html, /role="note"/)
   assert.match(html, /Fictional data &lt;only&gt;/)
+  assert.match(html, /href="\.\/studio\.html\?x=&lt;bad&gt;"/)
+  assert.match(html, /Open &lt;Studio&gt;/)
   assert.ok(html.indexOf('role="note"') < html.indexOf('class="overview"'))
 })
 

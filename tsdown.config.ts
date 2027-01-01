@@ -43,4 +43,19 @@ export default [
       intro: 'var module = { exports: {} }; var exports = module.exports;',
     },
   },
+  {
+    entry: { studio: 'src/studio/main.ts' },
+    tsconfig: 'tsconfig.client.json',
+    outDir: 'lib',
+    format: 'iife',
+    fixedExtension: false,
+    platform: 'browser',
+    target: 'es2022',
+    dts: false,
+    sourcemap: false,
+    clean: false,
+    outputOptions: {
+      entryFileNames: 'studio.js',
+    },
+  },
 ] satisfies UserConfig[]

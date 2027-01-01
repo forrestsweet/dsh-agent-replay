@@ -5,6 +5,7 @@ export interface ReplayPrivacyEvent {
   summary: string
   body: string
   publicBody?: string
+  answerRole?: 'final' | 'intermediate'
   attachments?: number
 }
 
@@ -187,7 +188,7 @@ export function selectReplayEvents<T extends ReplayExportEvent>(
 
   for (const event of candidates) {
     const publicText = transform(event.publicBody ?? event.body).trim()
-    if (event.kind === 'assistant' && publicText) {
+    if (event.kind === 'assistant' && event.answerRole !== 'intermediate' && publicText) {
       finalAssistant.set(getReplayTurn(event), event)
     }
   }

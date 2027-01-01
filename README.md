@@ -22,6 +22,10 @@
 
 公开演示无需安装，也不会发起 API 请求。页面明确标注为合成数据，只包含虚构事件；它由插件随附的同一份独立 HTML 渲染器生成，并在 Codex（OpenAI）协助下整理完成。
 
+[**打开本地处理的 Agent Replay Studio →**](https://forrestsweet.github.io/dsh-agent-replay/studio.html)
+
+Studio 不需要安装 Harness 插件，可打开本地 JSON、粘贴 JSON 或载入合成样本，选择轮次后预览并下载 HTML、Markdown 或可重新打开的脱敏快照。文件处理只发生在当前浏览器标签页，页面 CSP 禁止网络连接；支持 `agent-replay/v1` 快照和 `dsh-turn-export` JSON。它同样明确披露 Codex（OpenAI）协助，不把自动生成内容伪装成人类写作。
+
 | 回放真实会话 | 生成适合分享的脱敏版本 |
 | --- | --- |
 | ![DeepSeek Harness 中的回放标签页](docs/assets/replay.png) | ![带隐私摘要和 HTML 导出的分享页](docs/assets/share.png) |
@@ -51,7 +55,10 @@ Harness 已经内置了很优秀的开发诊断界面 **Trajectory（轨迹）**
 - 选择性轮次导出：默认只选最新一轮，并保留每轮的用户消息与最后一条公开助手回答
 - 工具/命令/错误轨迹和图片附件占位必须明确手动勾选
 - 导出前展示最终脱敏转录预览，覆盖标题、事件信息、路径和链接
+- 无需安装的本地处理 Studio：支持文件、粘贴和合成样本，提供轮次选择、精确预览、复制与三种本地下载
+- 插件和 Studio 均可导出可重新打开的脱敏快照 JSON，并在序列化时再次过滤与脱敏
 - 独立 HTML 导出：Trajectory 风格事件账本、概览轨道、详情检查器、深色模式，无运行时依赖
+- 独立 HTML 工具栏始终显示可见的 `AI-assisted` 披露标识
 - 独立 Markdown 导出：所有会话来源文本都置于动态代码围栏中，内嵌 HTML、图片和链接只按字面文本显示
 - 严格离线的 HTML 内容安全策略、无外部资源、无具备联网能力的运行时 API
 - 分享时排除系统/上下文事件与助手隐藏推理
@@ -68,14 +75,14 @@ Harness 已经内置了很优秀的开发诊断界面 **Trajectory（轨迹）**
 发布包已包含编译后的宿主端和客户端文件，安装时不会执行 `prepare` 构建，也不需要配置 `allowBuilds`：
 
 ```bash
-curl -fLO https://github.com/forrestsweet/dsh-agent-replay/releases/download/v0.4.0/dsh-agent-replay-0.4.0.tgz
-curl -fLO https://github.com/forrestsweet/dsh-agent-replay/releases/download/v0.4.0/dsh-agent-replay-0.4.0.tgz.sha256
-shasum -a 256 -c dsh-agent-replay-0.4.0.tgz.sha256
-dsh plugin --profile web add ./dsh-agent-replay-0.4.0.tgz
+curl -fLO https://github.com/forrestsweet/dsh-agent-replay/releases/download/v0.5.0/dsh-agent-replay-0.5.0.tgz
+curl -fLO https://github.com/forrestsweet/dsh-agent-replay/releases/download/v0.5.0/dsh-agent-replay-0.5.0.tgz.sha256
+shasum -a 256 -c dsh-agent-replay-0.5.0.tgz.sha256
+dsh plugin --profile web add ./dsh-agent-replay-0.5.0.tgz
 dsh web
 ```
 
-Linux 上可用 `sha256sum -c dsh-agent-replay-0.4.0.tgz.sha256` 校验。升级时请改用对应版本 Release 页中的文件名和链接。
+Linux 上可用 `sha256sum -c dsh-agent-replay-0.5.0.tgz.sha256` 校验。升级时请改用对应版本 Release 页中的文件名和链接。
 
 ### 从源码安装
 
@@ -148,8 +155,10 @@ npm pack --dry-run --ignore-scripts
 - `src/index.ts`：Harness 宿主端 bundle 入口。
 - `src/client/index.tsx`：注册回放视图并渲染会话数据。
 - `src/privacy.ts`：经过独立测试的公开事件选择与脱敏逻辑。
+- `src/import.ts`：解析、限额、白名单过滤快照与 `dsh-turn-export` JSON，并生成可重新打开的脱敏快照。
 - `src/share.ts`：准备脱敏导出内容、渲染供插件与公开演示共用的独立 HTML，并生成带安全围栏的 Markdown 转录。
-- `scripts/build-demo.mjs`：生成明确标注为合成数据的演示并写入 `site/`。
+- `src/studio/`：离线 Agent Replay Studio 的页面、样式与浏览器端交互逻辑。
+- `scripts/build-demo.mjs`：生成明确标注为合成数据的演示、Studio 页面，并写入 `site/`。
 - `cordis.patch.yml`：将插件组合进 Harness profile。
 
 UI 明确跟随 DeepSeek Harness 的 `ui-trajectory` 与 `ui-primitives`。贡献代码应优先复用 Harness 官方组件和 `--dsw-*` 语义 Token，不另造一套视觉系统。

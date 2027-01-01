@@ -103,6 +103,27 @@ test('selects only user messages and the final public assistant answer by defaul
   assert.match(traced.events[1].body, /~\/report/)
 })
 
+test('never promotes an explicitly intermediate assistant response over the final answer', () => {
+  const input = [
+    { kind: 'user', title: 'User', summary: 'deploy', body: 'deploy', meta: meta(3) },
+    {
+      kind: 'assistant', title: 'Assistant', summary: 'calling tool', body: '',
+      publicBody: 'I will inspect first.', meta: meta(3), answerRole: 'intermediate',
+    },
+    { kind: 'tool', title: 'read_file', summary: 'trace', body: 'TRACE', meta: meta(3) },
+    {
+      kind: 'assistant', title: 'Assistant', summary: 'not final', body: '',
+      publicBody: 'Second note.', meta: meta(3), answerRole: 'intermediate',
+    },
+  ]
+
+  const result = selectReplayEvents(input, { turns: [3] })
+  assert.deepEqual(result.events.map(event => event.kind), ['user'])
+  const traced = selectReplayEvents(input, { turns: [3], includeTrace: true })
+  assert.deepEqual(traced.events.map(event => event.kind), ['user', 'tool'])
+  assert.doesNotMatch(JSON.stringify(traced.events), /I will inspect first|Second note/)
+})
+
 test('supports multiple selected turns while preserving input order', () => {
   const input = [
     { kind: 'user', title: 'User', summary: 'one', body: 'one', meta: meta(1) },
