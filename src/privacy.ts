@@ -29,7 +29,24 @@ export interface ReplaySelectionOptions {
 const TRACE_KINDS = new Set(['tool', 'command', 'error'])
 const EXPORTABLE_KINDS = new Set(['user', 'assistant', 'tool', 'command', 'error'])
 
-/** Redact common local-user paths and credential shapes before sharing a replay. */
+const HOME_PATH_PATTERNS = [
+  /\/mnt\/[A-Za-z]\/Users\/[^/\s"'<>]+/g,
+  /\/home\/[^/\s"'<>]+/g,
+  /\/Users\/[^/\s"'<>]+/g,
+  /\b[A-Za-z]:\\+Users\\+[^\\\s"'<>|?*]+/gi,
+]
+const PRIVATE_KEY_BLOCK = /-----BEGIN [A-Z0-9 ]{0,80}PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z0-9 ]{0,80}PRIVATE KEY-----|$)/g
+const URL_CREDENTIALS = /\b([a-z][a-z0-9+.-]*:\/\/)[^\s/@:]+:[^\s/@]+@/gi
+const BEARER_TOKEN = /\bBearer\s+[A-Za-z0-9._~+/-]{8,}=*/gi
+const BASIC_CREDENTIALS = /\bBasic\s+[A-Za-z0-9+/]{8,}={0,2}(?![A-Za-z0-9+/=])/gi
+const SENSITIVE_ASSIGNMENT = /(^|[^A-Za-z0-9_.-])((?:--?)?(?:[A-Za-z0-9.-]{1,40}[_-]){0,3}(?:api[_-]?key|secret[_-]?key|private[_-]?key|signing[_-]?key|encryption[_-]?key|access[_-]?key|auth[_-]?key|client[_-]?secret|access[_-]?token|auth[_-]?token|refresh[_-]?token|id[_-]?token|session[_-]?token|csrf[_-]?token|token|secret|password|passphrase|passwd|pwd|credential(?:s)?))(["']?\s*[:=]\s*)((?:"[^"\r\n]{0,512}"|'[^'\r\n]{0,512}'|[^\s"'`,;&}<>]{1,}))/gi
+const JWT = /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g
+const PROVIDER_TOKEN = /\b(?:github_pat_[A-Za-z0-9_]{12,}|gh[pousr]_[A-Za-z0-9]{12,}|gl(?:pat|rt|dt|cbt|oas|ptt)-[A-Za-z0-9_-]{12,}|npm_[A-Za-z0-9]{12,}|pypi-[A-Za-z0-9_-]{12,}|hf_[A-Za-z0-9]{12,}|gsk_[A-Za-z0-9]{12,}|xai-[A-Za-z0-9_-]{12,}|do[opr]_v1_[a-f0-9]{24,}|AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{20,}|ya29\.[A-Za-z0-9_-]{20,}|(?:sk|rk)[_-][A-Za-z0-9_-]{12,}|xox[baprs]-[A-Za-z0-9-]{10,})\b/g
+
+/**
+ * Redact likely local-user paths and credential shapes before sharing a replay.
+ * This is a defensive safety net; the export preview remains the final review step.
+ */
 export function redactText(input: string): { value: string; count: number } {
   let value = input
   let count = 0
@@ -37,14 +54,32 @@ export function redactText(input: string): { value: string; count: number } {
     value = value.replace(pattern, () => { count += 1; return replacement })
   }
 
-  replace(/\/Users\/[^/\s]+/g, '~')
-  replace(/\b[A-Za-z]:\\Users\\[^\\\s]+/gi, '~')
-  replace(/\b(?:sk|ghp|github_pat|xox[baprs])[-_][A-Za-z0-9_-]{12,}\b/g, '[REDACTED_SECRET]')
-  replace(/\bBearer\s+[A-Za-z0-9._~+\/-]{12,}=*/gi, 'Bearer [REDACTED]')
-  value = value.replace(/\b(api[_-]?key|token|secret|password)\s*[:=]\s*["']?[^\s,"']{8,}/gi, (_match, key: string) => {
+  replace(PRIVATE_KEY_BLOCK, '[REDACTED_PRIVATE_KEY]')
+  value = value.replace(URL_CREDENTIALS, (_match, scheme: string) => {
     count += 1
-    return `${key}=[REDACTED]`
+    return `${scheme}[REDACTED]@`
   })
+  replace(BEARER_TOKEN, 'Bearer [REDACTED]')
+  replace(BASIC_CREDENTIALS, 'Basic [REDACTED]')
+  value = value.replace(SENSITIVE_ASSIGNMENT, (
+    _match,
+    leading: string,
+    key: string,
+    separator: string,
+    rawValue: string,
+  ) => {
+    const quote = rawValue.length >= 2
+      && (rawValue.startsWith('"') || rawValue.startsWith("'"))
+      && rawValue.endsWith(rawValue[0])
+      ? rawValue[0] : ''
+    const inner = quote ? rawValue.slice(1, -1) : rawValue
+    if (/^\[REDACTED(?:_[A-Z_]+)?\]$/.test(inner)) return _match
+    count += 1
+    return `${leading}${key}${separator}${quote}[REDACTED]${quote}`
+  })
+  replace(JWT, '[REDACTED_JWT]')
+  replace(PROVIDER_TOKEN, '[REDACTED_SECRET]')
+  for (const pattern of HOME_PATH_PATTERNS) replace(pattern, '~')
   return { value, count }
 }
 

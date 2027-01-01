@@ -62,7 +62,8 @@ Harness already ships **Trajectory**, an excellent developer diagnostics surface
 - Standalone Markdown export that fences all session-derived text so embedded HTML, images, and links remain literal
 - Strict offline HTML content security policy, no external assets, and no network-capable runtime API
 - Share selection that excludes system/context events and assistant reasoning
-- Built-in redaction for macOS/Windows user paths, common token shapes, bearer tokens, and key/value credentials
+- Built-in redaction for macOS, Linux, Windows (including JSON-escaped backslashes), and WSL user paths
+- Built-in redaction for common provider tokens, JWTs, PEM private keys, Bearer/Basic credentials, URL user info and query credentials, and prefixed, quoted, or JSON-key credential assignments
 - English and Chinese UI, following the active Harness locale
 - Official Harness primitives, semantic tokens, dimensions, hover states, icons, and light/dark behavior
 
@@ -75,14 +76,14 @@ Requirements: Node.js `^24.22.3` or `>=26.13.1`, and DeepSeek Harness `0.4.0-rc.
 The release package contains the compiled host and client bundles. Installation does not run the `prepare` build and does not require an `allowBuilds` entry:
 
 ```bash
-curl -fLO https://github.com/forrestsweet/dsh-agent-replay/releases/download/v0.5.0/dsh-agent-replay-0.5.0.tgz
-curl -fLO https://github.com/forrestsweet/dsh-agent-replay/releases/download/v0.5.0/dsh-agent-replay-0.5.0.tgz.sha256
-shasum -a 256 -c dsh-agent-replay-0.5.0.tgz.sha256
-dsh plugin --profile web add ./dsh-agent-replay-0.5.0.tgz
+curl -fLO https://github.com/forrestsweet/dsh-agent-replay/releases/download/v0.6.0/dsh-agent-replay-0.6.0.tgz
+curl -fLO https://github.com/forrestsweet/dsh-agent-replay/releases/download/v0.6.0/dsh-agent-replay-0.6.0.tgz.sha256
+shasum -a 256 -c dsh-agent-replay-0.6.0.tgz.sha256
+dsh plugin --profile web add ./dsh-agent-replay-0.6.0.tgz
 dsh web
 ```
 
-On Linux, verify with `sha256sum -c dsh-agent-replay-0.5.0.tgz.sha256`. When upgrading, use the matching filename and links on that release's page.
+On Linux, verify with `sha256sum -c dsh-agent-replay-0.6.0.tgz.sha256`. When upgrading, use the matching filename and links on that release's page.
 
 ### From source
 
@@ -132,8 +133,11 @@ Before HTML export it:
 - requires explicit opt-in for tool/command/error traces and `[Image attachment]` markers;
 - never loads or embeds attachment file contents; the plugin only has the placeholder exposed by the Harness snapshot;
 - previews the exact title and transcript being exported;
-- replaces `/Users/<name>` and `C:\\Users\\<name>` prefixes;
-- redacts common GitHub/OpenAI/Slack-style tokens, bearer tokens, and credential assignments.
+- replaces `/Users/<name>`, `/home/<name>`, `/mnt/<drive>/Users/<name>`, and
+  `C:\\Users\\<name>` prefixes, including double-backslash JSON escaping;
+- redacts common developer and AI platform tokens, JWTs, PEM private keys,
+  Bearer/Basic credentials, URL credentials, and prefixed, quoted, or JSON-key
+  credential assignments.
 
 The standalone HTML applies a strict content security policy and contains only inline styles/scripts plus a data-URI favicon. Markdown bodies are placed in dynamically sized code fences, so embedded HTML, remote images, and links are displayed as literal text.
 

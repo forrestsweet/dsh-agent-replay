@@ -62,7 +62,8 @@ Harness 已经内置了很优秀的开发诊断界面 **Trajectory（轨迹）**
 - 独立 Markdown 导出：所有会话来源文本都置于动态代码围栏中，内嵌 HTML、图片和链接只按字面文本显示
 - 严格离线的 HTML 内容安全策略、无外部资源、无具备联网能力的运行时 API
 - 分享时排除系统/上下文事件与助手隐藏推理
-- 自动脱敏 macOS/Windows 用户路径、常见 Token、Bearer Token 和键值型凭据
+- 自动脱敏 macOS、Linux、Windows（含 JSON 转义反斜杠）与 WSL 用户路径
+- 自动脱敏常见提供商 Token、JWT、PEM 私钥、Bearer/Basic 凭据、URL 用户信息和查询凭据，以及带前缀、引号或 JSON 键的敏感赋值
 - 中英文 UI，跟随 Harness 当前语言
 - 复用 Harness 官方组件、语义 Token、尺寸、交互状态、图标与明暗色行为
 
@@ -75,14 +76,14 @@ Harness 已经内置了很优秀的开发诊断界面 **Trajectory（轨迹）**
 发布包已包含编译后的宿主端和客户端文件，安装时不会执行 `prepare` 构建，也不需要配置 `allowBuilds`：
 
 ```bash
-curl -fLO https://github.com/forrestsweet/dsh-agent-replay/releases/download/v0.5.0/dsh-agent-replay-0.5.0.tgz
-curl -fLO https://github.com/forrestsweet/dsh-agent-replay/releases/download/v0.5.0/dsh-agent-replay-0.5.0.tgz.sha256
-shasum -a 256 -c dsh-agent-replay-0.5.0.tgz.sha256
-dsh plugin --profile web add ./dsh-agent-replay-0.5.0.tgz
+curl -fLO https://github.com/forrestsweet/dsh-agent-replay/releases/download/v0.6.0/dsh-agent-replay-0.6.0.tgz
+curl -fLO https://github.com/forrestsweet/dsh-agent-replay/releases/download/v0.6.0/dsh-agent-replay-0.6.0.tgz.sha256
+shasum -a 256 -c dsh-agent-replay-0.6.0.tgz.sha256
+dsh plugin --profile web add ./dsh-agent-replay-0.6.0.tgz
 dsh web
 ```
 
-Linux 上可用 `sha256sum -c dsh-agent-replay-0.5.0.tgz.sha256` 校验。升级时请改用对应版本 Release 页中的文件名和链接。
+Linux 上可用 `sha256sum -c dsh-agent-replay-0.6.0.tgz.sha256` 校验。升级时请改用对应版本 Release 页中的文件名和链接。
 
 ### 从源码安装
 
@@ -132,8 +133,10 @@ Agent Replay 运行在 Harness Web 客户端中，只读取浏览器里已经存
 - 工具/命令/错误轨迹以及 `[Image attachment]` 占位必须明确手动勾选；
 - 不会读取或嵌入附件文件内容；插件只拿到 Harness 快照暴露的占位标记；
 - 在导出前预览将被写入文件的实际标题与转录；
-- 替换 `/Users/<name>` 和 `C:\\Users\\<name>` 路径前缀；
-- 脱敏常见 GitHub/OpenAI/Slack 形式的 Token、Bearer Token 和凭据赋值。
+- 替换 `/Users/<name>`、`/home/<name>`、`/mnt/<drive>/Users/<name>` 和
+  `C:\\Users\\<name>` 路径前缀，包括 JSON 字符串中的双反斜杠形式；
+- 脱敏常见开发与 AI 平台 Token、JWT、PEM 私钥、Bearer/Basic 认证、URL
+  凭据，以及带前缀、引号或 JSON 键形式的敏感赋值。
 
 独立 HTML 使用严格内容安全策略，只包含内联样式/脚本与 data URI 图标。Markdown 正文放在动态长度代码围栏中，因此内嵌 HTML、远程图片和链接只按字面文本显示。
 

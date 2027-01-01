@@ -6,16 +6,54 @@ import {
   sanitizeReplayEvents, selectReplayEvents, suggestReplayTitle,
 } from '../lib/index.js'
 
-test('redacts macOS and Windows user paths', () => {
-  const result = redactText('/Users/alice/project and C:\\Users\\bob\\project')
-  assert.equal(result.value, '~/project and ~\\project')
-  assert.equal(result.count, 2)
+test('redacts macOS, Linux, WSL, and Windows user paths, including JSON-escaped slashes', () => {
+  const result = redactText([
+    '/Users/alice/project',
+    '/home/bob/project',
+    '/mnt/c/Users/carol/project',
+    'C:\\Users\\dave\\project',
+    'C:\\\\Users\\\\erin\\\\project',
+  ].join(' '))
+  assert.equal(result.value, '~/project ~/project ~/project ~\\project ~\\\\project')
+  assert.equal(result.count, 5)
 })
 
 test('redacts common credentials', () => {
   const result = redactText('token=abcdefghijklmnop Bearer abcdefghijklmnop ghp_abcdefghijklmnop')
   assert.equal(result.value, 'token=[REDACTED] Bearer [REDACTED] [REDACTED_SECRET]')
   assert.equal(result.count, 3)
+})
+
+test('redacts prefixed assignments, quoted values, URL credentials, and provider tokens', () => {
+  const input = [
+    'GITHUB_TOKEN=ghp_abcdefghijklmnop',
+    'OPENAI_API_KEY="sk-proj-FAKE1234567890"',
+    'DB_PASSWORD=hunter2',
+    '{"password":"correct horse battery staple"}',
+    'https://user:pass@example.com/a?access_token=abc12345&repo=foo',
+    'postgres://admin:s3cret@db.example.com/app',
+    'Authorization: Basic dXNlcjpwYXNz',
+    'AKIAABCDEFGHIJKLMNOP AIzaSyABCDEFGHIJKLMNOPQRSTUVWXYZ123',
+    'xai-abcdefghijklmnop npm_abcdefghijklmnop glpat-1234567890abcdef',
+    'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcdefghijklmnop',
+    '-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQ\n-----END PRIVATE KEY-----',
+  ].join('\n')
+
+  const result = redactText(input)
+  assert.doesNotMatch(result.value, /hunter2|correct horse|s3cret|ghp_|sk-proj-|AIza|AKIA|eyJ|MIIEvQ|xai-|npm_|glpat-|dXNlcjpwYXNz/)
+  assert.match(result.value, /GITHUB_TOKEN=\[REDACTED\]/)
+  assert.match(result.value, /OPENAI_API_KEY="\[REDACTED\]"/)
+  assert.match(result.value, /\{"password":"\[REDACTED\]"\}/)
+  assert.match(result.value, /example\.com\/a\?access_token=\[REDACTED\]&repo=foo/)
+  assert.match(result.value, /db\.example\.com\/app/)
+  assert.match(result.value, /Authorization: Basic \[REDACTED\]/)
+  assert.match(result.value, /\[REDACTED_PRIVATE_KEY\]/)
+  assert.match(result.value, /postgres:\/\/\[REDACTED\]@db\.example\.com\/app/)
+  assert.equal(result.count, 15)
+
+  const secondPass = redactText(result.value)
+  assert.equal(secondPass.value, result.value)
+  assert.equal(secondPass.count, 0)
 })
 
 test('excludes system and live events and publishes assistant final text', () => {

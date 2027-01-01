@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and releases use [Semantic Versioning](https://semver.org/).
 
+## [0.6.0] - 2027-01-02
+
+### Added
+
+- Redaction for Linux, WSL, and JSON-escaped Windows user paths in addition to macOS paths.
+- Redaction for prefixed and JSON-style sensitive assignments, quoted values, URL user info and query credentials, Basic authentication, JWTs, PEM private keys, and additional provider token formats.
+- Idempotent redaction coverage so a second serialization or preview pass preserves existing placeholders without double-redacting them.
+
+### Fixed
+
+- Credential assignments such as `GITHUB_TOKEN=...`, `OPENAI_API_KEY`, and `DB_PASSWORD` could miss redaction because their key names contain a prefix.
+- Windows paths inside JSON tool arguments could retain the username when serialized with double backslashes.
+
+### Verified
+
+- `pnpm check` (21 tests)
+
+### Notes
+
+- Redaction hardening, tests, and documentation were assisted by Codex (OpenAI).
+
 ## [0.5.0] - 2027-01-01
 
 ### Added
@@ -120,7 +141,8 @@ All notable changes to this project will be documented here. The format follows 
 - Privacy unit tests, community health files, issue forms, pull request template, and CI.
 - Real, privacy-safe Harness screenshots and a concise project overview graphic.
 
-[Unreleased]: https://github.com/forrestsweet/dsh-agent-replay/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/forrestsweet/dsh-agent-replay/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/forrestsweet/dsh-agent-replay/releases/tag/v0.6.0
 [0.5.0]: https://github.com/forrestsweet/dsh-agent-replay/releases/tag/v0.5.0
 [0.4.0]: https://github.com/forrestsweet/dsh-agent-replay/releases/tag/v0.4.0
 [0.3.1]: https://github.com/forrestsweet/dsh-agent-replay/releases/tag/v0.3.1
