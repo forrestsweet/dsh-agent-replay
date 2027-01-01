@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and releases use [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.3.1] - 2027-01-01
 
 ### Added
 
@@ -10,10 +10,12 @@ All notable changes to this project will be documented here. The format follows 
 - Reusable `shareHtml` and `shareHtmlWithNotice` exports for standalone replay pages with an explicit disclosure banner.
 - Inline SVG favicon in standalone exports, avoiding an extra network request or missing-site-icon error.
 - Automated checks for HTML escaping, notice rendering, synthetic labeling, and demo redaction boundaries.
+- Prebuilt release tarball plus SHA-256 checksum, allowing installation without running `prepare` or granting an `allowBuilds` entry.
 
 ### Documentation
 
 - Clarified direct GitHub installation for pnpm 10+ and the exact, commit-pinned `allowBuilds` key printed by DeepSeek Harness.
+- Added the verified prebuilt release-package installation path to both READMEs.
 
 ### Notes
 
@@ -67,7 +69,8 @@ All notable changes to this project will be documented here. The format follows 
 - Privacy unit tests, community health files, issue forms, pull request template, and CI.
 - Real, privacy-safe Harness screenshots and a concise project overview graphic.
 
-[Unreleased]: https://github.com/forrestsweet/dsh-agent-replay/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/forrestsweet/dsh-agent-replay/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/forrestsweet/dsh-agent-replay/releases/tag/v0.3.1
 [0.3.0]: https://github.com/forrestsweet/dsh-agent-replay/releases/tag/v0.3.0
 [0.2.0]: https://github.com/forrestsweet/dsh-agent-replay/releases/tag/v0.2.0
 [0.1.0]: https://github.com/forrestsweet/dsh-agent-replay/releases/tag/v0.1.0

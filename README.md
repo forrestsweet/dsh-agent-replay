@@ -56,6 +56,22 @@ Harness 已经内置了很优秀的开发诊断界面 **Trajectory（轨迹）**
 
 ## 安装
 
+### 从预构建 Release 安装包安装（推荐）
+
+要求：Node.js `^24.22.3` 或 `>=26.13.1`，以及 DeepSeek Harness `0.4.0-rc.2`。
+
+发布包已包含编译后的宿主端和客户端文件，安装时不会执行 `prepare` 构建，也不需要配置 `allowBuilds`：
+
+```bash
+curl -fLO https://github.com/forrestsweet/dsh-agent-replay/releases/download/v0.3.1/dsh-agent-replay-0.3.1.tgz
+curl -fLO https://github.com/forrestsweet/dsh-agent-replay/releases/download/v0.3.1/dsh-agent-replay-0.3.1.tgz.sha256
+shasum -a 256 -c dsh-agent-replay-0.3.1.tgz.sha256
+dsh plugin --profile web add ./dsh-agent-replay-0.3.1.tgz
+dsh web
+```
+
+Linux 上可用 `sha256sum -c dsh-agent-replay-0.3.1.tgz.sha256` 校验。升级时请改用对应版本 Release 页中的文件名和链接。
+
 ### 从源码安装
 
 要求：Node.js `^24.22.3` 或 `>=26.13.1`、pnpm，以及 DeepSeek Harness `0.4.0-rc.2`。
@@ -71,7 +87,7 @@ dsh web
 
 打开非空会话，在「对话」和「轨迹」旁选择 **回放**。
 
-### 直接从 GitHub 安装
+### 从 GitHub 源码直接安装
 
 ```bash
 dsh plugin --profile web add github:forrestsweet/dsh-agent-replay#<完整-commit-SHA>

@@ -56,6 +56,22 @@ Harness already ships **Trajectory**, an excellent developer diagnostics surface
 
 ## Install
 
+### From a prebuilt release package (recommended)
+
+Requirements: Node.js `^24.22.3` or `>=26.13.1`, and DeepSeek Harness `0.4.0-rc.2`.
+
+The release package contains the compiled host and client bundles. Installation does not run the `prepare` build and does not require an `allowBuilds` entry:
+
+```bash
+curl -fLO https://github.com/forrestsweet/dsh-agent-replay/releases/download/v0.3.1/dsh-agent-replay-0.3.1.tgz
+curl -fLO https://github.com/forrestsweet/dsh-agent-replay/releases/download/v0.3.1/dsh-agent-replay-0.3.1.tgz.sha256
+shasum -a 256 -c dsh-agent-replay-0.3.1.tgz.sha256
+dsh plugin --profile web add ./dsh-agent-replay-0.3.1.tgz
+dsh web
+```
+
+On Linux, verify with `sha256sum -c dsh-agent-replay-0.3.1.tgz.sha256`. When upgrading, use the matching filename and links on that release's page.
+
 ### From source
 
 Requirements: Node.js `^24.22.3` or `>=26.13.1`, pnpm, and DeepSeek Harness `0.4.0-rc.2`.
@@ -71,7 +87,7 @@ dsh web
 
 Open a non-empty session and select **Replay** beside Chat and Trajectory.
 
-### Directly from GitHub
+### Directly from GitHub source
 
 ```bash
 dsh plugin --profile web add github:forrestsweet/dsh-agent-replay#<full-commit-SHA>
